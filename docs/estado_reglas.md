@@ -190,3 +190,7 @@ Todas las pruebas automáticas actuales: 199/199 (ruletests).
 - Corregidas 3 desviaciones: esc.36 PV de hexágonos contados dos veces (`hexCtl.inVp`), O20.1 activación de subordinados en fuego (`subOk`), esc.90 celda de Mosley revelada por despliegue (`cellBase`).
 - Verificación final: ruletests 203/203, audit_1 94/94, audit_3 110/110, audit_4 89/89, audit_5 205/205, audit_6 221/221, uitest sin errores, nettest logs idénticos, quick (36, 47, 51, 90) fails 0.
 - Pendientes conocidos: erizos N7.5 (sin datos), cronología melé Stalingrado, 9 generación aleatoria, 11.3/11.6, E52.2, E58.1 op-fire, T80/T92/93.
+
+## Revisión de desviaciones (27 nov, noche)
+- Las desviaciones marcadas en audit_4/audit_5 (O22.2/O23.2 orden de rotos, A25 Emboscada, A35.3/A35.4, A37, A41, E51, E52.2, E55, E56, E58.1) ya estaban corregidas en el motor; eran etiquetas antiguas. Actualizadas: audit_4 57/60 verificadas (2 ambiguas, 1 solo UI), audit_5 77/83 (3 ambiguas, 3 no comprobables). 11.3 y 11.6 (Molotov/Lanzallamas: cobertura 0, un solo uso) también están implementados.
+- Quedan sin implementar solo: erizos N7.5, cronología melé Stalingrado, generación aleatoria (9), T80/T92/93.

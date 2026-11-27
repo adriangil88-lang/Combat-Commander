@@ -3,7 +3,9 @@
 Juego digital de *Combat Commander: Europe* (GMT) en **un único archivo HTML** (`CombatCommanderEuropa.html`), pensado para móvil (iPhone 14 Pro). Modos: contra la IA, mano a mano, IA contra IA y red (WebRTC).
 
 ## Jugar
-Abre `CombatCommanderEuropa.html` en el navegador (no necesita servidor ni conexión).
+**Online:** https://adriangil88-lang.github.io/Combat-Commander/ (abre el juego directamente).
+
+Sin conexión: descarga y abre `CombatCommanderEuropa.html` en el navegador.
 
 ## Reconstruir
 ```

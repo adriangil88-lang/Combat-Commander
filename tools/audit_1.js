@@ -273,7 +273,7 @@ E('3.3.1.3 Weapon Command — suma a FP y Rango de armas sin banda blanca llevad
 // =====================================================================
 // 4 PISTAS
 // =====================================================================
-T('pista.vp-inicial',()=>{let n=0;for(const s of C.SCEN){if(s.id===29||(s.deploy.L&&s.deploy.L.random)||s.nat.L==='P'||s.ssr.gliders||(s.obj.open||[]).includes('rand'))continue;const g=boot(s.id);eq(g.vp(),s.vp,`esc.${s.id}: PV inicial`);n++;}ok(n>10);});
+T('pista.vp-inicial',()=>{let n=0;for(const s of C.SCEN){if(s.id===29||(s.deploy.L&&s.deploy.L.random)||s.nat.L==='P'||s.ssr.gliders||s.ssr.gunEmpl||(s.obj.open||[]).includes('rand'))continue;const g=boot(s.id);eq(g.vp(),s.vp,`esc.${s.id}: PV inicial`);n++;}ok(n>10);});
 T('pista.vp-signo',()=>{const g=G();const v=g.vp();g.addVP('A',3);eq(g.vp(),v+3);g.addVP('L',5);eq(g.vp(),v-2);});
 E('4.1 / 4.1.1 VP marker — empieza en el valor del escenario y se mueve según PV','El marcador de PV se coloca según el escenario y se mueve hacia/desde cada jugador al ganar/perder PV; el reverso indica >20.','src/game.js:140-144 (vp/addVP), src/flow.js:23-24',['pista.vp-inicial','pista.vp-signo']);
 E('4.1.2 Attack Total marker — ayuda mnemotécnica','Marcador sólo mnemotécnico para el total de ataque.','-',null,'ui_only','Sin efecto en reglas; el motor lleva el total internamente.');

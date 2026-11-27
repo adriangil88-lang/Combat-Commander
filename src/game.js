@@ -333,7 +333,8 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const h=yield this.ask('L','cellPlace',`Celda de Mosley: coloca la celda ${id} ${i<2?'en un edificio del objetivo 5':'en el objetivo 2 o 3'} (boca abajo; el Eje no la ve).`,opts);used.push(h);this.cells.push({hex:h,id});}
   this.L('El Aliado coloca las tres celdas boca abajo.');}
  checkCells(){if(!this.cells||!this.cells.length||!this.cellsLive)return;
-  for(const c of this.cells.slice()){if(!NB[c.hex].some(n=>this.at(n,'A').length)&&!this.at(c.hex,'A').length)continue;
+  const B=this.cellBase||new Set();for(const k of [...B]){const [ch,uid]=k.split('|'),u=this.units[uid];if(!u||u.loc!=='map'||!(u.hex===ch||NB[ch].includes(u.hex)))B.delete(k);}
+  for(const c of this.cells.slice()){if(!this.onMap('A').some(u=>(u.hex===c.hex||NB[c.hex].includes(u.hex))&&!B.has(c.hex+'|'+u.id)))continue;
    this.cells=this.cells.filter(q=>q!==c);
    if(c.id==='Q'){this.addVP('A',5,'Mosley liberado');const R=Object.values(this.units).find(u=>u.k==='I:Lt Romero');if(R&&R.loc!=='map'){R.loc='time';R.slot=Math.min(12,this.time+1);}this.L('La celda de Mosley es revelada: el Tte. Romero llegará como refuerzo.','vp');}
    else{this.addVP('A',1,'celda señuelo revelada');}}}

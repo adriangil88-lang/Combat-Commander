@@ -185,3 +185,8 @@ Todas las pruebas automáticas actuales: 199/199 (ruletests).
 - Botón ❓ FAQ de cada decisión: muestra arriba «📖 Reglas de este escenario que aplican ahora» (por tipo de decisión: movimiento, fuego/defensa, artillería, despliegue, desembarco, escalada, oleadas, avisos automáticos con su regla) y debajo el resto y las Notas del escenario; luego el reglamento base como antes.
 - Pestaña Escenario y pestaña Reglas: lista completa de las reglas especiales del escenario en curso.
 - Los textos de pack son resúmenes propios (rulespal no permite copia literal); Stalingrado y erizos marcados como no implementados donde corresponde.
+
+## Auditoría completa frase a frase (27 nov)
+- Corregidas 3 desviaciones: esc.36 PV de hexágonos contados dos veces (`hexCtl.inVp`), O20.1 activación de subordinados en fuego (`subOk`), esc.90 celda de Mosley revelada por despliegue (`cellBase`).
+- Verificación final: ruletests 203/203, audit_1 94/94, audit_3 110/110, audit_4 89/89, audit_5 205/205, audit_6 221/221, uitest sin errores, nettest logs idénticos, quick (36, 47, 51, 90) fails 0.
+- Pendientes conocidos: erizos N7.5 (sin datos), cronología melé Stalingrado, 9 generación aleatoria, 11.3/11.6, E52.2, E58.1 op-fire, T80/T92/93.

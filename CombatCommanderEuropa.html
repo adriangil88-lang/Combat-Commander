@@ -837,7 +837,7 @@ SCEN.push(
  deploy:{mode:'seq', first:'L', A:{depth:1}, L:{depth:8}},
  ob:{A:[['Rifle Squad',8],['HMG',1],['Line Team',3],['LMG',3],['Sgt Nuschke',1],['IG 18 Gun',1],['Cpl Rettenhaus',1],['Lt Schrader',1],['Weapon Team',2]],
      L:[['LMG',2],['MMG',2],['Satchel Charge',2],['Weapon Team',2],['SMG Squad',3],['Elite Team',1],['Guards Rifle Squad',3],['Sgt Maisky',1],['Lt Khozyaynov',1],['wire',6]]}, first:'A',
- ssr:{noExit:'both',stal:1,factory:{obj:5},rubble:['C8','G3','G8','H3','H9','K4','K5','L3','L5','L7'],hexCtl:{hexes:['E6','G6','I5'],start:'L',vp:5},streetFight:1},
+ ssr:{noExit:'both',stal:1,factory:{obj:5},rubble:['C8','G3','G8','H3','H9','K4','K5','L3','L5','L7'],hexCtl:{hexes:['E6','G6','I5'],start:'L',vp:5,inVp:1},streetFight:1},
  notes:["1. Reglas especiales de Stalingrado en vigor (ver Playbook). El edificio del objetivo 5 es una Fábrica. Pon marcadores de Escombros en C8, G3, G8, H3, H9, K4, K5, L3, L5 y L7.","2. ELEVADOR DE GRANO: el edificio del objetivo 5 es el famoso elevador. Al empezar pon tres marcadores de control en E6, G6 e I5 (cara estadounidense arriba: el jugador soviético la usa para marcar control). Cada uno de esos hexes vale 5 PV.","3. LUCHA CALLEJERA SOVIÉTICA: si se usa Granadas de Mano en un ataque de fuego Aliado y la tirada es doble, el Aliado puede suprimir de inmediato a una unidad enemiga adyacente (si ya está suprimida, se rompe), antes de las tiradas de defensa.","4. HASTA LA MUERTE: ningún bando obtiene PV de salida; una unidad que salga del mapa es eliminada. No añadas la ficha de Objetivo W a la bolsa.","Datos y reglas según la hoja oficial del escenario. El motor automatiza lo que afecta al despliegue, PV, salidas, minas, cartas iniciales y mazos de reserva; el resto de reglas especiales se aplica a mano."]},
 {id:37, pack:'Stalingrado', name:'Casa 31', date:'Stalingrado, octubre de 1942', map:'35', nat:{A:'G',L:'S'}, edge:{A:'L',L:'R'},
  year:1942, vp:-14, q:{A:'Line',L:'Line'}, orders:{A:3,L:3}, posture:{A:'attack',L:'defend'}, init:'L', time:2, sd:12,
@@ -1729,7 +1729,8 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const h=yield this.ask('L','cellPlace',`Celda de Mosley: coloca la celda ${id} ${i<2?'en un edificio del objetivo 5':'en el objetivo 2 o 3'} (boca abajo; el Eje no la ve).`,opts);used.push(h);this.cells.push({hex:h,id});}
   this.L('El Aliado coloca las tres celdas boca abajo.');}
  checkCells(){if(!this.cells||!this.cells.length||!this.cellsLive)return;
-  for(const c of this.cells.slice()){if(!NB[c.hex].some(n=>this.at(n,'A').length)&&!this.at(c.hex,'A').length)continue;
+  const B=this.cellBase||new Set();for(const k of [...B]){const [ch,uid]=k.split('|'),u=this.units[uid];if(!u||u.loc!=='map'||!(u.hex===ch||NB[ch].includes(u.hex)))B.delete(k);}
+  for(const c of this.cells.slice()){if(!this.onMap('A').some(u=>(u.hex===c.hex||NB[c.hex].includes(u.hex))&&!B.has(c.hex+'|'+u.id)))continue;
    this.cells=this.cells.filter(q=>q!==c);
    if(c.id==='Q'){this.addVP('A',5,'Mosley liberado');const R=Object.values(this.units).find(u=>u.k==='I:Lt Romero');if(R&&R.loc!=='map'){R.loc='time';R.slot=Math.min(12,this.time+1);}this.L('La celda de Mosley es revelada: el Tte. Romero llegará como refuerzo.','vp');}
    else{this.addVP('A',1,'celda señuelo revelada');}}}
@@ -1825,6 +1826,7 @@ Object.assign(Game.prototype,{
   // PV base: los PV del escenario ya incluyen los objetivos públicos fijos
   const fixedOpen=this.chits.open.filter((c,i)=>sc.obj.open[i]!=='rand');
   const save=this.chits.open;this.chits.open=fixedOpen;this.vpx=sc.vp-(this.objVal('A')-this.objVal('L'));this.chits.open=save;
+  if(sc.ssr.hexCtl&&sc.ssr.hexCtl.inVp){let hv=0;for(const h in this.hctl){const V=this.hcVp?this.hcVp[h]:sc.ssr.hexCtl.vp;hv+=this.hctl[h]==='A'?V:this.hctl[h]==='L'?-V:0;}this.vpx-=hv;}/* el marcador de PV impreso ya incluye los hexes controlados al inicio */
   for(const s of ['A','L'])if(/^[A-Z]$/.test(sc.obj[s]||'')){const c=sc.obj[s];const i=this.chits.pool.indexOf(c);if(i>=0)this.chits.pool.splice(i,1);this.P[s].secret.push(c);}
   for(const s of ['A','L'])if(sc.obj[s]==='rand'){const c=this.drawChit();if(!c)continue;if(OBJCHITS[c].open){this.chits.open.push(c);this.L(`El objetivo secreto de ${SIDENAME[s]} (${c}) no tiene lado secreto y se revela.`);}else this.P[s].secret.push(c);}
   this.L(`Objetivos públicos: ${this.chits.open.join(', ')||'ninguno'}.`,'obj');
@@ -1883,7 +1885,7 @@ Object.assign(Game.prototype,{
    if(sc.ssr.bombard&&s==='L'&&!this.bombDone){this.bombDone=1;for(const x of ['L','A'])for(let i=0;i<sc.ssr.bombard;i++){const h=yield* this.randomHexQuiet(x);if(this.isWater(h))continue;delete this.hm[h].fort;this.hm[h].fort='foxholes';}
     this.reshuffle('A');this.reshuffle('L');this.L('Bombardeo matutino: diez cráteres (pozos de tirador) en hexágonos al azar.');}}
   for(const s of ['L','A'])yield* this.deploySide(s,true);
-  this.cellsLive=true;
+  this.cellsLive=true;this.cellBase=new Set();for(const c of (this.cells||[]))for(const u of this.onMap('A'))if(u.hex===c.hex||NB[c.hex].includes(u.hex))this.cellBase.add(c.hex+'|'+u.id);/* el despliegue no cuenta como «entrar» */
   if(sc.control==='deploy'){this.updateControl();}
   if(sc.ssr.frozen){const ws=Object.values(this.wpns).filter(w=>w.side==='A'&&w.loc==='unit');const w=ws[Math.floor(this.rand()*ws.length)];if(w){w.broken=true;this.L(`Ultracongelados: ${esName(w.k)} empieza averiada.`);}}
   this.updateControl();
@@ -2179,7 +2181,7 @@ Object.assign(Game.prototype,{
   const v=yield this.ask(s,'activate',prompt,first.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})).concat(opSet?[{v:'cancel',label:'Cancelar'}]:[]),{actKind:kind});
   if(v==='cancel')return [];
   const L=this.units[v];const res=[L];
-  if(this.isLeader(L)){const subOk=o=>elig(o); // O20.1: basta con que UNA unidad activada tenga objetivo
+  if(this.isLeader(L)){const subOk=o=>kind==='fire'?!o.broken:elig(o); // O14.1/O20.1: «algunas o ninguna» de las unidades en el radio; basta con que UNA activada tenga objetivo
    const cdn=h=>this.at(h,s).some(x=>this.isLeader(x)&&CAT[x.k].nat==='B');const ch=this.sc.ssr.chatelain&&L.k==='F:Lt Chatelain';/* 58: Chatelain no activa unidades apiladas con un líder canadiense */
    const sub=ch&&cdn(L.hex)?[]:pool.filter(o=>o!==L&&!this.isLeader(o)&&this.inRadius(L,o)&&subOk(o)&&!(ch&&cdn(o.hex)));
    if(sub.length){const sel=yield this.ask(s,'activateSub',`${esName(L.k)} (mando ${this.cmdOf(L)}) puede activar además estas unidades:`,sub.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{multi:{min:0,max:sub.length},actKind:kind,leader:L.id});

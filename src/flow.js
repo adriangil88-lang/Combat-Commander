@@ -32,6 +32,7 @@ Object.assign(Game.prototype,{
   // PV base: los PV del escenario ya incluyen los objetivos públicos fijos
   const fixedOpen=this.chits.open.filter((c,i)=>sc.obj.open[i]!=='rand');
   const save=this.chits.open;this.chits.open=fixedOpen;this.vpx=sc.vp-(this.objVal('A')-this.objVal('L'));this.chits.open=save;
+  if(sc.ssr.hexCtl&&sc.ssr.hexCtl.inVp){let hv=0;for(const h in this.hctl){const V=this.hcVp?this.hcVp[h]:sc.ssr.hexCtl.vp;hv+=this.hctl[h]==='A'?V:this.hctl[h]==='L'?-V:0;}this.vpx-=hv;}/* el marcador de PV impreso ya incluye los hexes controlados al inicio */
   for(const s of ['A','L'])if(/^[A-Z]$/.test(sc.obj[s]||'')){const c=sc.obj[s];const i=this.chits.pool.indexOf(c);if(i>=0)this.chits.pool.splice(i,1);this.P[s].secret.push(c);}
   for(const s of ['A','L'])if(sc.obj[s]==='rand'){const c=this.drawChit();if(!c)continue;if(OBJCHITS[c].open){this.chits.open.push(c);this.L(`El objetivo secreto de ${SIDENAME[s]} (${c}) no tiene lado secreto y se revela.`);}else this.P[s].secret.push(c);}
   this.L(`Objetivos públicos: ${this.chits.open.join(', ')||'ninguno'}.`,'obj');
@@ -90,7 +91,7 @@ Object.assign(Game.prototype,{
    if(sc.ssr.bombard&&s==='L'&&!this.bombDone){this.bombDone=1;for(const x of ['L','A'])for(let i=0;i<sc.ssr.bombard;i++){const h=yield* this.randomHexQuiet(x);if(this.isWater(h))continue;delete this.hm[h].fort;this.hm[h].fort='foxholes';}
     this.reshuffle('A');this.reshuffle('L');this.L('Bombardeo matutino: diez cráteres (pozos de tirador) en hexágonos al azar.');}}
   for(const s of ['L','A'])yield* this.deploySide(s,true);
-  this.cellsLive=true;
+  this.cellsLive=true;this.cellBase=new Set();for(const c of (this.cells||[]))for(const u of this.onMap('A'))if(u.hex===c.hex||NB[c.hex].includes(u.hex))this.cellBase.add(c.hex+'|'+u.id);/* el despliegue no cuenta como «entrar» */
   if(sc.control==='deploy'){this.updateControl();}
   if(sc.ssr.frozen){const ws=Object.values(this.wpns).filter(w=>w.side==='A'&&w.loc==='unit');const w=ws[Math.floor(this.rand()*ws.length)];if(w){w.broken=true;this.L(`Ultracongelados: ${esName(w.k)} empieza averiada.`);}}
   this.updateControl();
@@ -386,7 +387,7 @@ Object.assign(Game.prototype,{
   const v=yield this.ask(s,'activate',prompt,first.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})).concat(opSet?[{v:'cancel',label:'Cancelar'}]:[]),{actKind:kind});
   if(v==='cancel')return [];
   const L=this.units[v];const res=[L];
-  if(this.isLeader(L)){const subOk=o=>elig(o); // O20.1: basta con que UNA unidad activada tenga objetivo
+  if(this.isLeader(L)){const subOk=o=>kind==='fire'?!o.broken:elig(o); // O14.1/O20.1: «algunas o ninguna» de las unidades en el radio; basta con que UNA activada tenga objetivo
    const cdn=h=>this.at(h,s).some(x=>this.isLeader(x)&&CAT[x.k].nat==='B');const ch=this.sc.ssr.chatelain&&L.k==='F:Lt Chatelain';/* 58: Chatelain no activa unidades apiladas con un líder canadiense */
    const sub=ch&&cdn(L.hex)?[]:pool.filter(o=>o!==L&&!this.isLeader(o)&&this.inRadius(L,o)&&subOk(o)&&!(ch&&cdn(o.hex)));
    if(sub.length){const sel=yield this.ask(s,'activateSub',`${esName(L.k)} (mando ${this.cmdOf(L)}) puede activar además estas unidades:`,sub.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{multi:{min:0,max:sub.length},actKind:kind,leader:L.id});

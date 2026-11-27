@@ -1,0 +1,5 @@
+const fs=require('fs');const vm=require('vm');
+const ctx={process:{env:process.env},console,Math,JSON,Set,Map,Object,Array,Error,Infinity,Number,String};vm.createContext(ctx);
+ctx.DATA=JSON.parse(fs.readFileSync('/home/claude/cce/build/data.json'));
+for(const f of ['scen','core','game','flow','events','resist','rand','ai'])if(fs.existsSync(`/home/claude/cce/src/${f}.js`))vm.runInContext(fs.readFileSync(`/home/claude/cce/src/${f}.js`,'utf8').replace(/^'use strict';/,'')+`\n;globalThis.Game=typeof Game!=='undefined'?Game:undefined;globalThis.SCEN=SCEN;globalThis.SUPPORT=SUPPORT;globalThis.AI=typeof AI!=='undefined'?AI:undefined;if(typeof RAND!=='undefined')globalThis.RAND=RAND;if(typeof FORTES!=='undefined')globalThis.FORTES=FORTES;if(typeof CAT!=='undefined')globalThis.CAT=CAT;if(typeof regRand!=='undefined')globalThis.regRand=regRand;for(const k of ['ALLHEX','NB','TER','CARDS','hexDist','HANDSIZE','DISCLIM','OBJCHITS','esName'])try{globalThis[k]=eval(k);}catch(e){}`,ctx,{filename:f+'.js'});
+module.exports=ctx;

@@ -40,7 +40,7 @@ const POSTES={attack:'atacante',recon:'reconocimiento',defend:'defensiva'};
 class Game{
  constructor(scenId,seed,opts){
   this.opts=Object.assign({askInit:true},opts||{});
-  this.sc=SCEN.find(s=>s.id===scenId);this.seed=seed;this.rand=mulberry(seed);
+  this.sc=(opts&&opts.rsg)?rsgBuild(opts.rsg):SCEN.find(s=>s.id===scenId);this.seed=seed;this.rand=mulberry(seed);
   this.B=new Board(this.sc.map,this.sc.ssr);
   this.log=[];this.units={};this.wpns={};this.hm={};for(const L of ALLHEX)this.hm[L]={};
   this.nid=1;this.time=this.sc.time;this.sd=this.sc.sd;this.lastRoll=null;this.inTrig=0;this.turnNo=0;

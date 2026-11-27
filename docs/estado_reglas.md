@@ -194,3 +194,9 @@ Todas las pruebas automáticas actuales: 199/199 (ruletests).
 ## Revisión de desviaciones (27 nov, noche)
 - Las desviaciones marcadas en audit_4/audit_5 (O22.2/O23.2 orden de rotos, A25 Emboscada, A35.3/A35.4, A37, A41, E51, E52.2, E55, E56, E58.1) ya estaban corregidas en el motor; eran etiquetas antiguas. Actualizadas: audit_4 57/60 verificadas (2 ambiguas, 1 solo UI), audit_5 77/83 (3 ambiguas, 3 no comprobables). 11.3 y 11.6 (Molotov/Lanzallamas: cobertura 0, un solo uso) también están implementados.
 - Quedan sin implementar solo: erizos N7.5, cronología melé Stalingrado, generación aleatoria (9), T80/T92/93.
+
+## Escenario aleatorio con elecciones de los jugadores (27 nov, noche)
+- Búsqueda en archivos: el generador (EA1–EA15) está en el Cuaderno de escenarios (7f2c01c4); las tablas de OB, apoyo y líderes están como imágenes en el módulo (…/images/*OOB Table.png, *Support Table.png, RSG Leader Table.jpg). Transcritas de nuevo en `data/rsg_oob.json` y contrastadas con las ya usadas en `src/rand.js`: coinciden salvo el nombre HMG/Heavy MG.
+- Nuevo `src/rsg.js` (`rsgGen`, `rsgBuild`): en el modo «Escenario aleatorio» (Vs IA / 2 jugadores) los jugadores ELIGEN su OB (EA5), la compra de refuerzos (EA7) y las fortificaciones (EA9); la IA elige al azar. El resultado va en `cfg.rsg` (se guarda en partidas y se reanuda). IA contra IA y red siguen con el sorteo automático de `rand.js`.
+- Prueba: `node tools/rsgtest.js 12` (12 escenarios generados y jugados por la IA, fails 0).
+- Hallazgo: los mapas 40 y 45 (Normandía) sí contienen hexes «Hedgehog» (tools/maps2.py los fundía con Playa). La regla N7.5 (erizos) sigue sin texto fuente: no está en los archivos ni en internet.

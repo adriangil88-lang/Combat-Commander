@@ -29,7 +29,7 @@ function startScreen(){const s=$('#start');s.innerHTML='';s.classList.toggle('em
   if(mode==='ai'||mode==='watch'){row('Nivel de la IA',seg([['easy','Fácil'],['mid','Moderada'],['hard','Difícil']],level,v=>level=v));if(level==='hard'&&mode==='ai'){const n=AI.learnInfo().n;const ln=el('div','hint','La IA Difícil aprende de tus partidas ('+n+' aprendidas en este dispositivo). ');const rb=el('button','','Borrar lo aprendido');rb.onclick=()=>{AI.resetLearn();renderSetup();};ln.append(rb);setup.append(ln);}}
   if(mode!=='net')row('Velocidad de la IA',seg([['700','Lenta'],['350','Normal'],['80','Rápida']],String(speed),v=>speed=+v));
   if(mode==='net'){const nb=el('div','');setup.append(nb);netPanel(sc,()=>({scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode:'net',mySide:side,askInit,speed,level:'mid',seed:(Date.now()%1e9)|0}),nb);return;}
-  const go=el('button','pri go','▶ Empezar partida');go.onclick=()=>newGame({scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode,human:mode==='ai'?[side]:mode==='hot'?['A','L']:[],askInit,speed,level,seed:(Date.now()%1e9)|0});setup.append(go);}
+  const go=el('button','pri go','▶ Empezar partida');go.onclick=()=>{const cfg={scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode,human:mode==='ai'?[side]:mode==='hot'?['A','L']:[],askInit,speed,level,seed:(Date.now()%1e9)|0};if(chosen==='R'&&(mode==='ai'||mode==='hot')){delete cfg.rseed;rsgWizard(cfg,()=>newGame(cfg));}else newGame(cfg);};setup.append(go);}
  // continuar / partida rápida / herramientas / guardadas
  startExtras(s,null);
  // explorador de escenarios por paquetes
@@ -44,9 +44,27 @@ function startScreen(){const s=$('#start');s.innerHTML='';s.classList.toggle('em
   d.append(grid);holder.append(d);});
  br.append(el('div','scfwrap'),holder);s.append(br,wrap);scFilter(br.querySelector('.scfwrap'),holder);
  renderSetup();}
+
+// ---- asistente del escenario aleatorio: los jugadores eligen su OB, refuerzos y fortificaciones (EA5, EA7, EA9) ----
+function rsgWizard(cfg,done){
+ const ov=el('div','');ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px;overflow:auto';
+ const card=el('div','');card.style.cssText='background:#1c1f1a;color:#eee;border-radius:12px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;font:15px/1.4 system-ui';ov.append(card);document.body.append(ov);
+ const human=s=>cfg.mode==='hot'||(cfg.mode==='ai'&&cfg.human.includes(s));
+ const SN={A:'Eje',L:'Aliados'};
+ const gen=rsgGen(Math.random,cfg);let r=gen.next();
+ const finish=d=>{ov.remove();cfg.rsg=d;cfg.scen='RSG';done();};
+ const step=ans=>{r=gen.next(ans);next();};
+ function next(){if(r.done)return finish(r.value);const q=r.value;
+  if(!human(q.side)){const o=q.opts;let p=o[Math.floor(Math.random()*o.length)];if(q.opts.length>1&&p.v==='no'&&Math.random()<0.5)p=o[1+Math.floor(Math.random()*(o.length-1))];return step(p.v);}
+  const show=()=>{card.innerHTML='';card.append(el('h3','',`${SN[q.side]}`));card.append(el('p','',q.msg));
+   const list=el('div','');list.style.cssText='display:flex;flex-direction:column;gap:8px';
+   for(const o of q.opts){const b=el('button','',o.label);b.style.cssText='text-align:left;padding:10px 12px;border-radius:8px;border:1px solid #5a6350;background:#2a2f26;color:#eee;font:inherit';b.onclick=()=>step(o.v);list.append(b);}card.append(list);};
+  if(cfg.mode==='hot'){card.innerHTML='';card.append(el('h3','',`Turno del jugador ${SN[q.side]}`));card.append(el('p','','Pasa el dispositivo a este jugador (la elección es secreta) y pulsa para continuar.'));const b=el('button','pri','Ver mis opciones');b.onclick=show;card.append(b);}
+  else show();}
+ next();}
 function loadSave(){try{const s=localStorage.getItem('cce_save');return s?JSON.parse(s):null;}catch(e){return null;}}
 function save(){slotSave();}
-function gopts(cfg){const a=cfg.askInit;return {askInit:a!=='never'&&a!==false,initAlways:a==='always'?(cfg.net?['A','L']:cfg.human):[]};}
+function gopts(cfg){const a=cfg.askInit;return {rsg:cfg.rsg,askInit:a!=='never'&&a!==false,initAlways:a==='always'?(cfg.net?['A','L']:cfg.human):[]};}
 function newGame(cfg){regRand(cfg);UI.slot=null;UI.cfg=cfg;if(SET.speed)cfg.speed=SET.speed;AI.setLevel(cfg.level||'mid');UI.g=new Game(cfg.scen,cfg.seed,gopts(cfg));learnStart();UI.undoStack=[];enterGame();UI.dec=UI.g.step();loop();}
 function resume(sv){if(sv.cfg.net){sv.cfg.net=false;sv.cfg.human=['A','L'];sv.cfg.mode='hot';}regRand(sv.cfg);UI.slot=sv.id||null;UI.cfg=sv.cfg;AI.setLevel(sv.cfg.level||'mid');const g=new Game(sv.cfg.scen,sv.cfg.seed,gopts(sv.cfg));UI.g=g;let d=g.step();for(const a of sv.answers){if(!d)break;d=g.step(a);}UI.dec=d;learnStart();enterGame();loop();}
 function enterGame(){$('#start').style.display='none';$('#game').style.display='block';buildBoard();UI.viewSide=UI.cfg.human[0]||'A';(window.coverFit||fitMap)();render();if(!SET.tut)setTimeout(()=>{if(!isHuman||UI.cfg.human.length)tutorial(0);},300);}

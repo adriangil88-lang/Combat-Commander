@@ -16,7 +16,7 @@ function slotsLoad(){let a=[];try{a=JSON.parse(localStorage.getItem('cce_slots')
  try{const l=localStorage.getItem('cce_save');if(l&&!localStorage.getItem('cce_slots_mig')){const sv=JSON.parse(l);if(sv&&sv.cfg){a.push({id:'s'+Date.now(),name:'Partida anterior',t:Date.now(),cfg:sv.cfg,answers:sv.answers});localStorage.setItem('cce_slots',JSON.stringify(a));}localStorage.setItem('cce_slots_mig','1');}}catch(e){}
  return a;}
 function slotsWrite(a){try{localStorage.setItem('cce_slots',JSON.stringify(a));return true;}catch(e){return false;}}
-function scName(cfg){return cfg.rseed!==undefined?'Aleatorio':((SCEN.find(x=>x.id===cfg.scen)||{}).name||'');}
+function scName(cfg){return (cfg.rseed!==undefined||cfg.scen==='RSG')?'Aleatorio':((SCEN.find(x=>x.id===cfg.scen)||{}).name||'');}
 function slotSave(name){if(!UI.g||!UI.cfg)return;const a=slotsLoad();let s=a.find(x=>x.id===UI.slot);
  if(!s){s={id:'s'+Date.now(),name:name||`Esc. ${UI.cfg.scen} · ${scName(UI.cfg)}`};a.push(s);UI.slot=s.id;}
  if(name)s.name=name;s.t=Date.now();s.cfg=UI.cfg;s.answers=UI.g.answers;s.over=!!UI.g.over;

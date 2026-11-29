@@ -76,13 +76,16 @@ function rsgSupName(nat,n,fl){
  if(n==='Guards Squad')return 'Guard Squad';
  if(/ Squad$/.test(n))return n;
  const w=W[n]||n;return 'Weapon Team+'+((fl==='US'&&w==='HMG')?'U:':'')+w;}
+const RSG_OR={G:{'Lt Huntziger':'Lt Bolter','Lt Bolter':'Lt Huntziger','Sgt Benzing':'Sgt Grein','Sgt Grein':'Sgt Benzing'}};
 function rsgSupportOpts(nat,roll,year,ctx){
  if(RSG_SUP[nat]){const res=[];const ch=ctx&&ctx.chit;
   for(const n in RSG_SUP[nat])for(const [r,c,ys,fl] of RSG_SUP[nat][n]){if(r!==roll)continue;if(!ys.some(([a,b])=>year>=a&&year<=b))continue;
    if(fl==='FIN'&&ch!=='A')continue;if(fl==='Belgian'&&ch!=='S')continue;if(fl==='Polish'&&ch!=='T')continue;if(fl==='French'&&ch!=='V'&&ch!=='Z')continue;
    res.push({k:rsgSupName(nat,n,fl),c});}
   return res;}
- const yr=year%100;return ((SUPPORT[nat]||{})[roll]||[]).filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).map(([k])=>({k,c:rsgCost(nat,k,roll)}));}
+ const yr=year%100;const base=((SUPPORT[nat]||{})[roll]||[]).filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).map(([k])=>({k,c:rsgCost(nat,k,roll)}));
+ // fila «A o B» de la tabla alemana: con una tirada se puede disponer de uno solo de los dos (FAQ)
+ const res=[];for(const x of base){res.push(x);const p=RSG_OR[nat]&&RSG_OR[nat][x.k];if(p&&!base.some(y=>y.k===p))res.push({k:p,c:rsgCost(nat,p,roll)});}return res;}
 function rsgItemOb(k,id){if(k.startsWith('Radio:'))return [[k,1]];const p=k.split('+');
  // RS.7: el arma comprada con una unidad se asigna a ella; una unidad suelta no puede recibir armas de la OB
  return p.map(x=>[x,1,p.length>1?{pair:id}:{noOb:1}]);}
@@ -140,7 +143,7 @@ function* rsgGen(rnd,cfg){
  // RS.7 (Playbook 20.º aniversario): tirada en la tabla de apoyo; se compran una o más unidades que no sean radios, disponibles en el año
  const buy=function*(s){const r=d2();let op=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L}).filter(x=>!x.k.startsWith('Radio:'));L.push(`RS.7. ${s==='A'?'El Eje tira':'Los Aliados tiran'} en su tabla de apoyo: ${r}.`);if(!op.length)return;
   let n=0;while(op.length){const a=yield {side:s,kind:'rsgBuy',msg:`RS.7. Tirada ${r} en tu tabla de apoyo: debes comprar una o más unidades (su coste en PV se resta de tu ventaja).${n?' Ya compradas: '+n+'.':''}`,opts:(n?[{v:'no',label:'Terminar'}]:[]).concat(op.map(x=>({v:x.k,label:`${x.k.replace('+',' con ')} — ${x.c} PV`})))};
-   if(a==='no')break;const it=op.find(x=>x.k===a);op=op.filter(x=>x!==it);n++;d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`RS.7. Compra ${a} por ${it.c} PV. PV: ${m}.`);}};
+   if(a==='no')break;const it=op.find(x=>x.k===a);op=op.filter(x=>x!==it&&!(RSG_OR[nat[s]]&&RSG_OR[nat[s]][it.k]===x.k));n++;d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`RS.7. Compra ${a} por ${it.c} PV. PV: ${m}.`);}};
  if(m!==0){const first=m>0?'A':'L';yield* buy(first);if(first==='A'?m<0:m>0)yield* buy(first==='A'?'L':'A');}
  // EA8–EA9
  d.vp=m;const def=m>0?'A':m<0?'L':null;d.def=def;

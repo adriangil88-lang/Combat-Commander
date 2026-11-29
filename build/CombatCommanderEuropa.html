@@ -1018,7 +1018,7 @@ SCEN.push(
  year:1944, vp:7, q:{A:'Line',L:'Line'}, orders:{A:3,L:3}, posture:{A:'defend',L:'attack'}, init:'L', time:3, sd:9,
  obj:{open:['M'], A:'rand', L:'rand', exclude:['W']}, control:{A:'all',L:[]}, surrender:{A:6,L:11},
  deploy:{mode:'seq', first:'A', L:{depth:3}, A:{depth:12}},
- ob:{A:[['SS HQ Squad',4],['SS Supply Squad',4],['Lt Asmus',1],['Lt Lorenz',1],['LMG',1],['wire',5]],
+ ob:{A:[['SS HQ Squad',3],['SS Supply Squad',3],['SS HQ Squad',1,{t:5,cols:'IJKLMNO'}],['SS Supply Squad',1,{t:6,cols:'IJKLMNO'}],['Lt Asmus',1],['Lt Lorenz',1],['LMG',1],['wire',5]],
      L:[['Weapon Team',3],['LMG',3],['Line Squad',5],['Territorial Squad',3],['Light Mortar',2],['Sgt McAndrew',1],['Cpl Bishop',1],['Lt McLeod',1]]}, first:'L',
  ssr:{normandy:1,bocage:1,noExit:'both', mist:1,creep:1},
  notes:["1. Rigen las reglas especiales de Normandía.","2. OBJETIVO CHEUX: no añadas el Objetivo W a la bolsa. Ningún bando obtiene PV de salida; la unidad que salga voluntariamente es eliminada.","3. UNIDADES SOBREPASADAS: el Eje pone una de sus Escuadras Sobrepasadas en la casilla 5 del Registro de Tiempo y la otra en la 6. Al entrar, se colocan en cualquier hex libre de las filas I-O con Cobertura ≥1.","4. DEFENSAS DE RETAGUARDIA: el Eje despliega su Alambrada después del Aliado.","5. BARRERA RODANTE: tras el despliegue el Aliado hace una tirada de Impacto de Artillería de 12 FP contra cada hex ocupado por el Eje, ignorando los disparadores de dados. Si un Total de Ataque supera el doble del Total de Defensa, esa unidad queda KO (y su arma) y se pone en la casilla 4 del Registro de Tiempo. Tras la barrera, baraja ambos mazos. Cuando una unidad del Eje entre desde la casilla 4 puede colocarse en cualquier hex de despliegue con Cobertura ≥1.","6. NIEBLA: toda LDV se bloquea más allá de alcance 5. Hay un Obstáculo 1 inherente en cada hex, acumulable con el de Campo (no con Humo).","Datos y reglas según la hoja oficial del escenario. El motor automatiza lo que afecta al despliegue, PV, salidas, minas, cartas iniciales y mazos de reserva; el resto de reglas especiales se aplica a mano."]},
@@ -1562,7 +1562,14 @@ class Game{
  vp(){let x=0;if(this.hctl){for(const h in this.hctl){const V=this.hcVp?this.hcVp[h]:this.sc.ssr.hexCtl.vp;x+=this.hctl[h]==='A'?V:this.hctl[h]==='L'?-V:0;}}return this.vpx+this.objVal('A')-this.objVal('L')+x;}
  addVP(s,n,why){if(!n)return;this.vpx+=s==='A'?n:-n;this.L(`${SIDENAME[s]} gana ${n} PV${why?' ('+why+')':''}.`,'vp');}
  chitDouble(k,side){const cf=this.sc.ssr.chitFor;if(cf&&cf[k]&&side&&cf[k]!==side)return false;return this.chits.open.includes(k)||this.P.A.secret.includes(k)||this.P.L.secret.includes(k);}
-  updateControl(){this.checkCells();if(this.sc.ssr.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'){const q=this.at(w.hex,w.side).find(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero');if(q){w.loc='unit';w.unit=q.id;q.wpn=w.id;this.L(`${esName(q.k)} toma posesión del ${esName(w.k)} en ${w.hex}.`,'good');}}
+  autoPreview(){const out=[];const ss=this.sc.ssr;
+  if(this.cells&&this.cells.length&&this.cellsLive){const B=this.cellBase||new Set();for(const c of this.cells)if(this.onMap('A').some(u=>(u.hex===c.hex||NB[c.hex].includes(u.hex))&&!B.has(c.hex+'|'+u.id)))out.push(c.id==='Q'?`Una unidad del Eje está junto a la celda de ${c.hex}: se revela la celda de Mosley (+5 PV Eje) y el Tte. Romero llegará de refuerzo.`:`Una unidad del Eje está junto a la celda de ${c.hex}: se revela una celda señuelo (+1 PV Eje).`);}
+  if(ss.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'&&this.at(w.hex,w.side).some(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero'))out.push(`Un Equipo toma posesión del ${esName(w.k)} en ${w.hex}.`);
+  if(ss.screenSmoke)for(const h in ss.screenSmoke)if(this.hm[h].smoke&&NB[h].some(n=>this.at(n,'A').length))out.push(`Pantalla de ametralladoras: el Humo de ${h} se retira al ocupar el Eje un hex adyacente.`);
+  if(ss.casemate&&!this.inSetup)for(const cm of ss.casemate)if(!this.hm[cm.hex].fort&&!(this.cmBusted||{})[cm.hex])out.push(`Asalto a casamatas: el búnker de ${cm.hex} es eliminado; la ficha de objetivo ${cm.chit} vuelve a la bolsa y su dueño pierde 3 PV.`);
+  return out;}
+ *updateControlG(){const ev=this.autoPreview();if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));this.updateControl();}
+ updateControl(){this.checkCells();if(this.sc.ssr.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'){const q=this.at(w.hex,w.side).find(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero');if(q){w.loc='unit';w.unit=q.id;q.wpn=w.id;this.L(`${esName(q.k)} toma posesión del ${esName(w.k)} en ${w.hex}.`,'good');}}
  if(this.hctl)for(const h in this.hctl){const a=this.at(h,'A').length,l=this.at(h,'L').length;if(a&&!l)this.hctl[h]='A';else if(l&&!a)this.hctl[h]='L';}
  {const sm=this.sc.ssr.screenSmoke;if(sm)for(const h in sm)if(this.hm[h].smoke&&NB[h].some(n=>this.at(n,'A').length)){delete this.hm[h].smoke;this.L(`Pantalla de ametralladoras: el Humo de ${h} se retira al ocupar el Eje un hex adyacente.`,'good');}}
 if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.objHex[n]).length){G.rev=true;this.L(`Planeador ${n} (${this.B.objHex[n]}) examinado: vale ${OBJCHITS[G.chit].v} PV (ficha ${G.chit}).`,'obj');}}
@@ -1659,18 +1666,19 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
  endByVP(why){const all=this.vpx+this.objVal('A',true)-this.objVal('L',true);
   const sec=[...this.P.A.secret,...this.P.L.secret];if(sec.length)this.L(`Se revelan los objetivos secretos: ${sec.join(', ')}.`);
   const w=all>0?'A':all<0?'L':this.init;throw new GameOver(w,`${why}; PV finales ${all>0?'Eje +'+all:all<0?'Aliados +'+(-all):'empate (gana quien tiene la iniciativa)'}`);}
- *placeReinf(x,rs){if(this.sc.ssr.mosley&&x==='A'){const R=rs.find(u=>u.k==='I:Lt Romero');if(R){rs=rs.filter(u=>u!==R);const M=this.sc.ssr.mosley;const hs=M.prison.filter(h=>!this.impass(h)&&!this.enemyIn(h,'A'));if(hs.length){const h=yield this.ask('A','romeroPlace','El Tte. Romero entra: elige un hex bajo tu control dentro de los muros de la prisión.',hs.map(x=>({v:x,label:x,hex:x})),{unit:R.id});this.place(R,h);this.L(`El Tte. Romero entra en ${h}.`,'move');}else R.slot++;if(!rs.length){this.updateControl();return;}}}
-  if(this.sc.ssr.paraLand&&x==='A'){yield* this.paraLandGroup(x,rs);this.updateControl();return;}
+ *placeReinf(x,rs){if(this.sc.ssr.mosley&&x==='A'){const R=rs.find(u=>u.k==='I:Lt Romero');if(R){rs=rs.filter(u=>u!==R);const M=this.sc.ssr.mosley;const hs=M.prison.filter(h=>!this.impass(h)&&!this.enemyIn(h,'A'));if(hs.length){const h=yield this.ask('A','romeroPlace','El Tte. Romero entra: elige un hex bajo tu control dentro de los muros de la prisión.',hs.map(x=>({v:x,label:x,hex:x})),{unit:R.id});this.place(R,h);this.L(`El Tte. Romero entra en ${h}.`,'move');}else R.slot++;if(!rs.length){yield* this.updateControlG();return;}}}
+  if(this.sc.ssr.paraLand&&x==='A'){yield* this.paraLandGroup(x,rs);yield* this.updateControlG();return;}
   if(this.pS===x)return yield* this.placeReinfP(x,rs);
   // FAQ oficial 6.1.2: los refuerzos pueden entrar en un hex ocupado por el enemigo (la melé se resuelve al terminar el ¡Tiempo!)
   const hexes=ALLHEX.filter(h=>this.onEdge(h,x)&&!this.impass(h));
   const anyE=ALLHEX.filter(h=>(h[0]==='A'||h[0]==='O'||h.slice(1)==='1'||h.slice(1)==='10')&&!this.impass(h));
   for(const u of rs){if(u.hid){const c2=ALLHEX.filter(h=>this.edgeDist(h,x)<((this.sc.deploy[x]&&this.sc.deploy[x].depth)||8)&&this.hexCover(h)>=1&&!this.enemyIn(h,x)&&!this.impass(h)&&this.figIn(h,x)+this.fig(u)<=this.STK);if(c2.length){const h=yield this.ask(x,'reinf',`Unidad oculta: coloca ${this.uname(u)} en un hex de despliegue original con Cobertura ≥1.`,c2.map(h=>({v:h,label:h,hex:h})),{unit:u.id});this.place(u,h);this.L(`${SIDENAME[x]}: ${this.uname(u)} sale de la ocultación en ${h}.`);continue;}}
+   if(u.o&&u.o.cols){const c3=ALLHEX.filter(h=>u.o.cols.includes(h[0])&&this.hexCover(h)>=1&&!this.enemyIn(h,x)&&!this.impass(h)&&this.figIn(h,x)+this.fig(u)<=this.STK);if(c3.length){const h=yield this.ask(x,'reinf',`Unidad sobrepasada: coloca ${this.uname(u)} en cualquier hex libre de las columnas ${u.o.cols[0]}-${u.o.cols[u.o.cols.length-1]} con Cobertura ≥1.`,c3.map(h=>({v:h,label:h,hex:h})),{unit:u.id});this.place(u,h);this.L(`${SIDENAME[x]}: ${this.uname(u)} (sobrepasada) entra en ${h}.`);continue;}}
    const spot=u.o&&u.o.anyEdge?anyE:u.at?ALLHEX.filter(h=>(h===u.at||adj(h,u.at))&&!this.impass(h)):null;const cand=(spot&&spot.length?spot.concat(hexes):hexes).filter(h=>this.figIn(h,x)+this.fig(u)<=this.STK);
    if(!cand.length){continue;}
    const h=yield this.ask(x,'reinf',`Refuerzo: coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''} en tu borde.`,cand.map(h=>({v:h,label:h,hex:h})),{unit:u.id});
    this.place(u,h);this.L(`${SIDENAME[x]} recibe refuerzos: ${this.uname(u)} en ${h}.`);}
-  this.updateControl();}
+  yield* this.updateControlG();}
  figIn(h,s){return this.at(h,s).reduce((a,u)=>a+this.fig(u),0);}
  place(u,h){u.loc='map';delete u.deployedInto;u.hex=h;this.P[u.side].hadUnits=true;if(u.wpn)this.wpns[u.wpn].loc='unit';}
  *digIn(x){if(this.sc.ssr.frozen)return;for(;;){const cs=this.hasAct(x,'dig in');if(!cs.length)return;
@@ -1687,10 +1695,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
     if(u.wpn)this.wpns[u.wpn].unit=nu.id;nu.loc='map';nu.hex=u.hex;u.loc='pool';u.hex=null;u.wpn=null;this.L(`Heridas leves: ${esName(u.k)} se convierte en ${esName(t)}.`,'act');
     if(this.moveCtx&&this.moveCtx.ids.has(u.id))this.moveCtx.ids.add(nu.id);this.replaced=[u.id,nu.id];return;}}}
   if(u.broken&&this.pS===u.side&&c.kind==='squad'&&!c.tank&&this.pEncircle(u))return;
-  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');this.eliminate(u);}
+  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');yield* this.eliminate(u);}
   else{u.broken=true;this.L(`${esName(u.k)} en ${u.hex} queda dañado${why?' ('+why+')':''}.`,'brk');}}
  teamFor(s){return `${this.P[s].nat}:${this.P[s].q} Team`;}
- eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
+ *eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;{const ev=[];if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader')ev.push('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.');if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))ev.push(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`);const FG0=this.sc.ssr.fixedGun;if(u.wpn&&FG0&&!FG0.noDrop&&this.wpns[u.wpn].k===FG0.k&&h===FG0.hex)ev.push(`El ${esName(FG0.k)} no puede ser eliminado: queda en ${h}.`);if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));}
+  if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
   const hl=!!(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike));if(hl)this.L(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`,'good');
   u.loc=(c.kind==='hero'||c.tank||hl)?'pool':'cas';u.hex=null;u.sup=false;u.vet=false;u.broken=false;
   if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
@@ -1739,9 +1748,9 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   if(this.sewers&&this.sewers.includes(h)){this.sewers=this.sewers.filter(x=>x!==h);this.L(`El incendio destruye la entrada de cloaca de ${h}.`,'brk');}this.hm[h].blaze=1;if(this.hm[h].smoke){this.smokePool.push(this.hm[h].smoke);delete this.hm[h].smoke;}delete this.hm[h].fort;
   this.L(`¡Incendio en ${h}!`,'brk');
   for(const s of [OTHER[this.active],this.active]){for(const u of this.at(h,s)){const dest=NB[h].filter(x=>!this.impass(x));
-   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);this.eliminate(u);continue;}
+   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);yield* this.eliminate(u);continue;}
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
-  this.updateControl();yield* this.resolveMelees();}
+  yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
  *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
@@ -1755,7 +1764,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   const a=yield this.ask(s,'sniper',`¡Francotirador! Elige una unidad ${R===2?'a 2 hexágonos o menos de':'en o adyacente a'} ${h} para dañarla.`,[{v:'no',label:'Ninguna'}].concat(cand.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex}))));
   if(a!=='no')yield* this.breakUnit(this.units[a],'francotirador');}
  // ---------- melé ----------
- *resolveMelees(){if(this.irr&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
+ *resolveMelees(){if((this.irr||this.sc.ssr.stal)&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
   let h=hs[0];if(hs.length>1)h=yield this.ask(this.active,'meleeOrder','Elige qué melé se resuelve primero.',hs.map(x=>({v:x,label:'Melé en '+x,hex:x})));
   yield* this.melee(h);}}
  *melee(h){this.elimCause='melee';const act=this.active,ina=OTHER[act];this.L(`¡MELÉ en ${h}!`,'big');
@@ -1767,7 +1776,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const s of [ina,act]){for(let i=0;i<amb[s];i++){const os=this.at(h,OTHER[s]);if(!os.length)break;
    const v=yield this.ask(OTHER[s],'ambushVictim','Emboscada: elige una de tus unidades en la melé para dañarla.',os.map(u=>({v:u.id,label:this.uname(u),unit:u.id})));yield* this.breakUnit(this.units[v],'emboscada');}}
   }finally{this.hold=false;}this.checkEnd();
-  if(!this.at(h,'A').length||!this.at(h,'L').length){this.updateControl();return;}
+  if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   const mfp=s=>this.at(h,s).reduce((a,u)=>{const t=this.st(u);return a+(CAT[u.k].tank?(u.broken?0:CAT[u.k].melee):t.fp+(t.box.includes('F')?1:0));},0);
   const tot={};
   let dag=0;const lock={};if(this.irr)for(const s of ['A','L'])lock[s]=mfp(s); // R5.2.2: PF fijada justo antes de la tirada partisana
@@ -1778,18 +1787,18 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    if(this.usn&&this.usn.h===s&&(yield this.ask(s,'usnUse',`Francotirador urbano (+${this.usn.v}): ¿lo entregas para sumarlo a esta melé?`,[{v:'no',label:'No'},{v:'yes',label:'Entregar (+'+this.usn.v+')'}]))==='yes'){bon2+=this.usn.v;this.L(`${SIDENAME[s]} entrega el Francotirador urbano: +${this.usn.v}.`,'act');this.usn=null;}
    const r=yield* this.roll(s,'melé',{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});tot[s]=f+r.sum+bon+bon2;
    this.L(`${SIDENAME[s]}: PF de melé ${f}${bon?' +'+bon:''} + ${r.sum} = ${tot[s]}.`);}
-  if(!this.at(h,'A').length||!this.at(h,'L').length){this.updateControl();return;}
+  if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   for(const s of ['A','L'])if(tot[s]===undefined){tot[s]=mfp(s);}
   let losers;
   if(tot.A>tot.L)losers=['L'];else if(tot.L>tot.A)losers=['A'];
   else{const f=this.hm[h].fort;if((f==='bunker'||f==='pillbox')&&this.hm[h].lastSole){losers=[OTHER[this.hm[h].lastSole]];}else losers=['A','L'];}
-  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
+  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');yield* this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
   if(dag&&this.at(h,this.pS).length)for(let i=0;i<dag;i++){yield* this.drawCard(this.pS);this.L(`${SIDENAME[this.pS]} roba una carta por la Daga.`,'good');}
   for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
    const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));
    if(nq.length&&ok){const a=yield this.ask(s,'noq','Has ganado la melé: ¿jugar «Sin cuartel» para ganar 2 PV?',[{v:'yes',label:'Jugar Sin cuartel'},{v:'no',label:'No'}],{cards:nq});
     if(a==='yes'){this.playCard(s,nq[0]);this.addVP(s,2,'sin cuartel');}}}
-  this.updateControl();}
+  yield* this.updateControlG();}
 }
 
 // ===== Secuencia de juego, órdenes y combate =====
@@ -1886,9 +1895,9 @@ Object.assign(Game.prototype,{
     this.reshuffle('A');this.reshuffle('L');this.L('Bombardeo matutino: diez cráteres (pozos de tirador) en hexágonos al azar.');}}
   for(const s of ['L','A'])yield* this.deploySide(s,true);
   this.cellsLive=true;this.cellBase=new Set();for(const c of (this.cells||[]))for(const u of this.onMap('A'))if(u.hex===c.hex||NB[c.hex].includes(u.hex))this.cellBase.add(c.hex+'|'+u.id);/* el despliegue no cuenta como «entrar» */
-  if(sc.control==='deploy'){this.updateControl();}
+  if(sc.control==='deploy'){yield* this.updateControlG();}
   if(sc.ssr.frozen){const ws=Object.values(this.wpns).filter(w=>w.side==='A'&&w.loc==='unit');const w=ws[Math.floor(this.rand()*ws.length)];if(w){w.broken=true;this.L(`Ultracongelados: ${esName(w.k)} empieza averiada.`);}}
-  this.updateControl();
+  yield* this.updateControlG();
   // cartas iniciales
   const sc2=Object.assign({},sc.ssr.startCard||{},this.startCards||{});
   for(const s of ['A','L']){const P=this.P[s];const want=[].concat(sc2[s]||[]);
@@ -1905,7 +1914,7 @@ Object.assign(Game.prototype,{
   const area=new Set();for(const h of hx){area.add(h);for(const n of NB[h])area.add(n);}
   for(const h of hx)if(this.hm[h].fort==='bunker'){delete this.hm[h].fort;this.L(`El búnker de ${h} es destruido por el bombardeo.`,'elim');}
   for(const h of area)for(const u of this.at(h).slice())if((all||u.side==='A')&&u.loc==='map'&&!u.broken){yield* this.breakUnit(u);}
-  this.updateControl();},
+  yield* this.updateControlG();},
  *landing(items){const ss=this.sc.ssr.landing;this.toDeploy.L=this.toDeploy.L.filter(i=>!i.u);const cup=this.shuffle(items.filter(i=>i.u).map(i=>i.u));this.landCup=cup;for(const id of cup)this.units[id].loc='cup';
   this.L(`EL DESEMBARCO: las unidades estadounidenses se meten en una bolsa; se sacan ${ss.n} al azar y se colocan en las playas.`,'act');yield* this.info(['L'],`EL DESEMBARCO: se sacan ${ss.n} unidades al azar de la bolsa y las colocas en los hexes de playa.`);
   yield* this.landDraw('L',Math.min(ss.n,cup.length));yield* this.scaleCliff('L');},
@@ -1916,7 +1925,7 @@ Object.assign(Game.prototype,{
    const us=[...new Set(pr.map(p=>p[0]))];const uid=us.length===1?us[0].id:yield this.ask(s,'cliffUnit','Escalada: elige una unidad en la base del acantilado para que avance a lo alto.',us.map(x=>({v:x.id,label:`${this.uname(x)} en ${x.hex}`,unit:x.id,hex:x.hex})));
    const u=this.units[uid],ds=pr.filter(p=>p[0]===u).map(p=>p[1]);const d=ds.length===1?ds[0]:yield this.ask(s,'cliffHex',`¿A qué hex de lo alto del acantilado avanza ${this.uname(u)}?`,ds.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
    this.L(`${this.uname(u)} escala el acantilado de ${u.hex} a ${d}.`,'move');this.place(u,d);}
-  yield* this.landDraw(s,n);this.updateControl();yield* this.resolveMelees();},
+  yield* this.landDraw(s,n);yield* this.updateControlG();yield* this.resolveMelees();},
  *waveAsk(s,msg,pool){const o=pool.map(it=>({v:it.u||it.w,label:it.u?this.uname(this.units[it.u]):esName(this.wpns[it.w].k)}));const v=o.length===1?o[0].v:yield this.ask(s,'waveSel',msg,o);return pool.find(it=>(it.u||it.w)===v);},
  *waveSetup(s,items){const ss=this.sc.ssr.waveSpec||{};const kd=it=>it.u?CAT[this.units[it.u].k].kind:'weapon';const isTank=it=>it.u&&CAT[this.units[it.u].k].tank;
   const pool=k=>items.filter(it=>!it._wv&&kd(it)===k&&!isTank(it)&&!(it.u&&this.units[it.u].o&&this.units[it.u].o.at)&&!(it.w&&this.wpns[it.w].o&&this.wpns[it.w].o.hex));const taken=[];
@@ -1930,7 +1939,7 @@ Object.assign(Game.prototype,{
   this.toDeploy[s]=this.toDeploy[s].filter(it=>!taken.includes(it));},
  *smokeBarrage(s){this.L('CORTINA DE HUMO: 10 hexes al azar.','act');yield* this.info([s],'CORTINA DE HUMO: se ponen marcadores de Humo en 10 hexes al azar con tu mazo de Destino.');for(let i=0;i<10;i++){const h=yield* this.randomHex(s);this.putSmoke(h);}this.reshuffle(s);},
  *creepBarrage(){const tgt=ALLHEX.filter(h=>this.at(h,'A').length);this.L('BARRERA RODANTE: tirada de Impacto de Artillería de 12 FP contra cada hex ocupado por el Eje (sin disparadores de dados).','fire');yield* this.info(['A','L'],`BARRERA RODANTE: impacto de 12 FP sobre ${tgt.length} hexes ocupados por el Eje. Si el ataque supera el doble de la defensa, la unidad queda KO y vuelve en la casilla 4 del Registro de Tiempo.`);this.inTrig++;try{for(const x of tgt){if(!this.at(x,'A').length)continue;const ro=yield* this.roll('L','barrera rodante en '+x,{noTrig:true});const tot=12+ro.sum+(this.B.h[x].t==='Woods'?2:0);this.L(`Barrera en ${x}: 12 + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[],creep:true});}}finally{this.inTrig--;}
-  for(const s of ['A','L'])this.reshuffle(s);this.updateControl();},
+  for(const s of ['A','L'])this.reshuffle(s);yield* this.updateControlG();},
  deployHexes(s,item){const D=this.sc.deploy[s];const sc=this.sc;
   let hs=ALLHEX.filter(h=>!this.impass(h));
   if(D.hexes)hs=hs.filter(h=>D.hexes.some(x=>x===h||adj(x,h)));
@@ -2025,7 +2034,7 @@ Object.assign(Game.prototype,{
   if(D.paraDrop&&!late){yield* this.paraDrop(s,items);return;}
   if(this.sc.ssr.paraLand&&s==='A'&&!late){const us=items.filter(i=>i.u&&this.units[i.u].loc!=='time').map(i=>this.units[i.u]);const sq=us.filter(u=>!this.isLeader(u));
    for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];const c=sq.filter(u=>!u.wpn);if(!c.length)continue;const v=c.length===1?c[0].id:yield this.ask(s,'deployW',`Despliegue: ¿qué unidad lleva ${esName(w.k)}? (antes de aterrizar)`,c.map(u=>({v:u.id,label:this.uname(u),unit:u.id})),{wpn:w.id,deploy:true});const u=this.units[v];u.wpn=w.id;w.unit=u.id;w.loc='unit';}
-   yield* this.paraLandGroup(s,us);this.toDeploy[s]=this.toDeploy[s].filter(i=>!(i.u||i.w)||(i.u&&this.units[i.u].loc==='time')||(i.w&&this.wpns[i.w].loc==='timew'));this.updateControl();return;}
+   yield* this.paraLandGroup(s,us);this.toDeploy[s]=this.toDeploy[s].filter(i=>!(i.u||i.w)||(i.u&&this.units[i.u].loc==='time')||(i.w&&this.wpns[i.w].loc==='timew'));yield* this.updateControlG();return;}
   if(D.random&&!late){for(const it of items.filter(i=>i.u)){const u=this.units[it.u];for(let k=0;k<20;k++){const h=yield* this.randomHexQuiet(s);const opts=[h,...NB[h]].filter(x=>!this.impass(x)&&this.figIn(x,s)+this.fig(u)<=this.STK);
      if(opts.length){this.place(u,opts[Math.floor(this.rand()*opts.length)]);break;}}}
    this.L(s==='L'&&this.pS===s?'Los partisanos se despliegan en o junto a un hexágono al azar por unidad.':'Los soviéticos se despliegan al azar.');this.reshuffle(s);}
@@ -2039,8 +2048,8 @@ Object.assign(Game.prototype,{
    const h=yield this.ask(s,'deploy',`Despliegue (${SIDENAME[s]}): coloca ${this.uname(u)}.`,hs.map(h=>({v:h,label:h,hex:h})),{unit:u.id,deploy:true});
    if(h==='auto'){continue;}this.place(u,h);if(u.o.sherman)this.shermanHex=h;}
   for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];
-   let cand=this.onMap(s).filter(u=>!u.wpn);if(w.o.to)cand=cand.filter(u=>u.k.endsWith(w.o.to))||cand;if(w.o.sherman)cand=cand.filter(u=>u.hex===this.shermanHex);
-   if(w.o.to&&!cand.length)cand=this.onMap(s).filter(u=>!u.wpn);
+   let cand=this.onMap(s).filter(u=>!u.wpn&&(w.o.pair?(u.o&&u.o.pair===w.o.pair):!(u.o&&(u.o.pair||u.o.noOb))));if(w.o.to)cand=cand.filter(u=>u.k.endsWith(w.o.to))||cand;if(w.o.sherman)cand=cand.filter(u=>u.hex===this.shermanHex);
+   if(w.o.to&&!cand.length)cand=this.onMap(s).filter(u=>!u.wpn&&!(u.o&&(u.o.pair||u.o.noOb)));
    if(w.o.hex){const c3=cand.filter(u=>u.hex===w.o.hex);if(c3.length)cand=c3;}
    if(this.sc.ssr.mudGun===w.k&&this.sc.ssr.mudDeploy){const c2=cand.filter(u=>this.sc.ssr.mudDeploy.includes(u.hex));if(c2.length)cand=c2;}
    if(!cand.length){this.L(`Nadie puede llevar ${esName(w.k)}.`);continue;}
@@ -2049,7 +2058,7 @@ Object.assign(Game.prototype,{
   for(const it of items.filter(i=>i.fort)){if(it.o.sherman){if(this.shermanHex)this.hm[this.shermanHex].fort='bunker';continue;}
    const hs=this.deployHexes(s,it);if(!hs.length)continue;
    const h=yield this.ask(s,'deployF',`Despliegue: coloca ${FORTES[it.fort].toLowerCase()}.`,hs.map(h=>({v:h,label:h,hex:h})),{fort:it.fort,deploy:true});this.hm[h].fort=it.fort;}
-  this.updateControl();},
+  yield* this.updateControlG();},
  *rattenDeploy(){ // Rattenkrieg (40): 24 hexes de Escombros y Grupos en o junto a hexes aleatorios
   const rub=[];for(const x of ['A','L'])for(let i=0;i<12;i++){const h=yield* this.randomHexQuiet(x);if(!rub.includes(h)){rub.push(h);this.hm[h].ratRubble=1;}}
   this.L(`Rattenkrieg: marcadores de Escombros en ${rub.length} hexes aleatorios (${rub.join(', ')}).`);
@@ -2080,7 +2089,7 @@ Object.assign(Game.prototype,{
   if(this.sc.ssr.ordersByLeaders===s){P.orders=this.onMap(s).filter(u=>CAT[u.k].kind==='leader').length;}this.P.A.rr=false;this.P.L.rr=false;this.P.A.opAct=new Set();this.P.L.opAct=new Set();this.P.A.opUsed=new Set();this.P.L.opUsed=new Set();
   for(const u of Object.values(this.units))u.act=false;
   this.L(`— Turno ${this.turnNo}: ${SIDENAME[s]} (${NATNAME[P.nat]}) —`,'turn');
-  if(this.irr&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}this.updateControl();} // R5.2: las melés se resuelven al inicio del turno del Eje
+  if((this.irr||this.sc.ssr.stal)&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}yield* this.updateControlG();} // R5.2: las melés se resuelven al inicio del turno del Eje
   let passed=false;
   for(;;){if(P.ordersUsed>=P.orders)break;
    const opts=[];for(const c of P.hand){const o=CARDS[c].ord;const why=this.orderLegal(s,o);opts.push({v:'o:'+c,card:c,label:`${ORDES[o]}`,disabled:why!==true,why:why===true?'':why});if(this.sc.ssr.mob===s&&o==='confuse'&&!opts.some(x=>x.v.startsWith('m:'))&&P.hand.filter(k=>CARDS[k].ord==='confuse').length>=2&&this.orderLegal(s,'advance')===true)opts.push({v:'m:'+c,card:c,label:'Avance (Turba: 2 Confusiones en el mando)'});
@@ -2105,11 +2114,11 @@ Object.assign(Game.prototype,{
     continue;}
    if(typeof a==='string'&&a.startsWith('dropW:')){const w=this.wpns[a.slice(6)];if(w&&w.loc==='unit'){const u=this.units[w.unit];this.L(`${SIDENAME[s]} elimina voluntariamente ${esName(w.k)} de ${esName(u.k)}.`,'minor');this.elimWpn(w);}continue;}
    if(a==='heroMove'||a==='heroFire'){this.heroUsed=true;this.heroOnly=this.onMap(s).find(u=>CAT[u.k].kind==='hero').id;this.L(`Medalla de Honor: orden gratuita para ${esName(this.units[this.heroOnly].k)}.`,'order');
-    try{yield* this.doOrder(s,a==='heroMove'?'move':'fire');}finally{this.heroOnly=null;}yield* this.resolveMelees();this.updateControl();continue;}
-   if(a.startsWith('m:')){const cs=P.hand.filter(k=>CARDS[k].ord==='confuse').slice(0,2);if(cs.length<2)continue;for(const k of cs)this.playCard(s,k);P.ordersUsed++;this.L(`${SIDENAME[s]} juega 2 Confusiones en el mando a la vez como una orden de Avance (Turba).`,'order');this.noMeleeAdv=true;try{yield* this.doOrder(s,'advance');}finally{this.noMeleeAdv=false;}yield* this.resolveMelees();this.updateControl();continue;}
+    try{yield* this.doOrder(s,a==='heroMove'?'move':'fire');}finally{this.heroOnly=null;}yield* this.resolveMelees();yield* this.updateControlG();continue;}
+   if(a.startsWith('m:')){const cs=P.hand.filter(k=>CARDS[k].ord==='confuse').slice(0,2);if(cs.length<2)continue;for(const k of cs)this.playCard(s,k);P.ordersUsed++;this.L(`${SIDENAME[s]} juega 2 Confusiones en el mando a la vez como una orden de Avance (Turba).`,'order');this.noMeleeAdv=true;try{yield* this.doOrder(s,'advance');}finally{this.noMeleeAdv=false;}yield* this.resolveMelees();yield* this.updateControlG();continue;}
    const c=a.slice(2);const o=a.startsWith('r:')?'advance':CARDS[c].ord;if(this.orderLegal(s,o)!==true)continue;
    this.playCard(s,c);P.ordersUsed++;this.L(`${SIDENAME[s]} juega la orden ${ORDES[o]} (${c}).`,'order');
-   yield* this.doOrder(s,o);yield* this.resolveMelees();this.updateControl();}
+   yield* this.doOrder(s,o);yield* this.resolveMelees();yield* this.updateControlG();}
   yield* this.stacking();
   {const da=this.sc.ssr.discardAny&&this.sc.ssr.discardAny[s];
    if(da&&P.ordersUsed>0&&P.hand.length){const sel=yield this.ask(s,'discard',`Regla especial: puedes descartar hasta ${da} carta(s) aunque hayas dado órdenes.`,P.hand.map(c=>({v:c,card:c,label:this.cardName(c)})),{multi:{min:0,max:Math.min(da,P.hand.length)}});
@@ -2130,7 +2139,7 @@ Object.assign(Game.prototype,{
     if(opts.length===1)break;
     const a=yield this.ask(o,'onPass',`${SIDENAME[s]} ha pasado descartando cartas. ¿Respondes con una acción?`,opts,{cards:dm.concat(hu)});
     if(a==='no')break;
-    if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))this.eliminate(t);}
+    if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))yield* this.eliminate(t);}
     else{this.playCard(o,hu[0]);this.L(`${SIDENAME[o]} juega Unidad oculta.`,'act');yield* this.supportItem(o,'hidden');}}}
  },
  *stacking(){for(const s of [OTHER[this.active],this.active]){
@@ -2141,7 +2150,7 @@ Object.assign(Game.prototype,{
     const sq=us.filter(u=>CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&u.side!==this.pS);
     if(!dep&&sq.length){const a=yield this.ask(s,'overDeploy',`Apilamiento excesivo en ${h}. Antes de eliminar unidades puedes desdoblar un pelotón en dos dotaciones (gratis).`,[{v:'no',label:'No desdoblar'}].concat(sq.map(u=>({v:u.id,label:'Desdoblar '+this.uname(u),unit:u.id}))),{hex:h});
      dep=true;if(a!=='no'){this.deploySquad(this.units[a]);continue;}}const v=yield this.ask(s,'overstack',`Apilamiento excesivo en ${h} (${this.figIn(h,s)} figuras, máximo ${lim}). Elige una unidad a eliminar.`,us.map(u=>({v:u.id,label:this.uname(u),unit:u.id})),{hex:h});
-    const u=this.units[v];this.L(`${esName(u.k)} se elimina por apilamiento.`,'elim');this.eliminate(u);}}}},
+    const u=this.units[v];this.L(`${esName(u.k)} se elimina por apilamiento.`,'elim');yield* this.eliminate(u);}}}},
  foOk(s,u){const f=this.sc.ssr.fo&&this.sc.ssr.fo[s];return !f||u.k.endsWith(f);},
  orderLegal(s,o){const P=this.P[s];
   if(o==='confuse'){const f=this.sc.ssr.fo&&this.sc.ssr.fo[s];if(f&&(P.foCtl===undefined?this.sc.ssr.foCtl:P.foCtl)>0)return this.orderLegal(s,'artillery request');return 'No se puede jugar como orden';}
@@ -2202,7 +2211,7 @@ Object.assign(Game.prototype,{
   if(l.ok||!p.w||!this.sc.ssr.mortarSpotter)return l;const w=this.wpns[p.w];if(w.k!=='G:Light Mortar')return l;
   const sp=this.onMap(w.side).find(u=>u.k===this.sc.ssr.mortarSpotter&&!u.broken);return sp?this.los(sp.hex,h):l;},
 
- canHit(p,h,smokeShot){const t=this.pStat(p);if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
+ canHit(p,h,smokeShot){const t=this.pStat(p);if(this.sc.ssr.stal&&this.inMelee(t.hex))return false;if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
   if(p.w&&this.wpns[p.w].pzf&&this.hexCover(h)<2)return false;
   if(!smokeShot&&!this.enemyIn(h,this.units[p.u].side))return false;
   if(!p.w&&!CAT[this.units[p.u].k].tank){const es=this.at(h,OTHER[this.units[p.u].side]);if(es.length&&es.every(x=>CAT[x.k].tank))return false;}return this.spotLos(p,h).ok;},
@@ -2420,17 +2429,17 @@ Object.assign(Game.prototype,{
    const tf=this.hm[here].fort,tt=this.hm[n].fort;g.trenchMove=(tf==='trench'&&['trench','bunker','pillbox'].includes(tt))||(tt==='trench'&&['bunker','pillbox'].includes(tf));if(this.sc.ssr.beachhead){const ct=x=>this.B.h[x].t==='CTrench',fs=['trench','bunker','pillbox'];if((ct(here)&&(ct(n)||fs.includes(tt)))||(ct(n)&&fs.includes(tf)))g.trenchMove=true;}/* N7.4 */
    for(const u of g.us)u.hex=n;g.spent+=cost;moved=true;if(this.B.h[n].road)g.road=true;
    this.L(`${g.us.map(u=>esName(u.k)).join(', ')} entra en ${n} (${g.spent} PM gastados).`,'move');
-   this.updateControl();
+   yield* this.updateControlG();
    if(this.hm[n].fort==='wire'||startWire||this.enemyIn(n,s))g.stop=true;
    if(this.hm[n].fort==='mines')yield* this.mineAttack(g.us,n);
    yield* this.reactToMove(s,g,n,ctx,false);
   }},
  noExitFor(s){const n=this.sc.ssr.noExit;if(!n)return false;if(this.sc.ssr.noExitLift===s&&this.reinfSlot&&this.time>=this.reinfSlot)return false;return n===s||n==='both';},
- *exitUnitG(u){const s=u.side;if(this.noExitFor(s)){this.exitUnit(u);return;}
+ *exitUnitG(u){const s=u.side;if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))yield* this.info(['A','L'],`ACCIÓN AUTOMÁTICA DEL MOTOR:\n${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de honor).`);if(this.noExitFor(s)){yield* this.exitUnit(u);return;}
   const sl=[];for(let t=this.time+1;t<=12;t++)sl.push({v:t,label:'Casilla '+t});
-  const t=sl.length?yield this.ask(s,'exitSlot',`${esName(u.k)} sale del mapa: ¿en qué casilla del marcador de tiempo volverá como refuerzo?`,sl):12;this.exitUnit(u,t);},
- exitUnit(u,slot){const s=u.side;const xh=u.hex;const v=this.vpVal(u)*(this.chitDouble('W',s)&&(!this.sc.ssr.evasion||s==='A')?2:1)*(this.sc.ssr.lifeline&&s==='L'&&this.sc.ssr.lifeline.includes(xh)?2:1);
-  if(this.noExitFor(s)){this.L(`${esName(u.k)} sale del mapa y queda eliminado.`,'elim');this.eliminate(u);return;}
+  const t=sl.length?yield this.ask(s,'exitSlot',`${esName(u.k)} sale del mapa: ¿en qué casilla del marcador de tiempo volverá como refuerzo?`,sl):12;yield* this.exitUnit(u,t);},
+ *exitUnit(u,slot){const s=u.side;const xh=u.hex;const v=this.vpVal(u)*(this.chitDouble('W',s)&&(!this.sc.ssr.evasion||s==='A')?2:1)*(this.sc.ssr.lifeline&&s==='L'&&this.sc.ssr.lifeline.includes(xh)?2:1);
+  if(this.noExitFor(s)){this.L(`${esName(u.k)} sale del mapa y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike)){this.L(`${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV.`,'good');u.loc='pool';u.hex=null;u.broken=false;u.sup=false;if(u.wpn)this.wpns[u.wpn].broken=false;this.updateControl();return;}
   const xCols=this.sc.ssr.exitVPCols&&this.sc.ssr.exitVPCols[s];const noXV=xCols&&!xCols.includes(xh[0]);
   u.loc='time';u.slot=slot||Math.min(12,this.time+1);u.hex=null;u.broken=false;u.sup=false;u.vet=false;if(u.wpn)this.wpns[u.wpn].broken=false;
@@ -2499,7 +2508,7 @@ Object.assign(Game.prototype,{
    const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack(grp,from);grp=grp.filter(x=>x.loc==='map');
    for(const x of grp)x.hex=h;movedAny=true;this.L(`${grp.map(x=>esName(x.k)).join(', ')} avanza a ${h}.`,'move');
    if(this.hm[h].fort==='mines')yield* this.mineAttack(grp,h);
-   if(!this.enemyIn(h,s))this.updateControl();
+   if(!this.enemyIn(h,s))yield* this.updateControlG();
    yield* this.reactToMove(s,{us:grp,spent:0},h,ctx,true);}
  },
  // ---------------- recuperar / retirada ----------------
@@ -2525,13 +2534,14 @@ Object.assign(Game.prototype,{
    else if(r.sum>ml){const n=r.sum-ml;this.L(`${esName(u.k)} debe retirarse ${n} hexágono(s).`,'brk');yield* this.retreat(u,n);}
    else this.L(`${esName(u.k)} aguanta (${r.sum} contra moral ${ml}).`);}},
  *retreat(u,n){for(let i=0;i<n;i++){if(u.loc!=='map')return;const s=u.side;const d0=this.edgeDist(u.hex,s);
-  if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');this.eliminate(u);return;}
+  {const FG=this.sc.ssr.fixedGun;if(FG&&FG.noDrop&&u.wpn&&this.wpns[u.wpn].k===FG.k){this.L(`${esName(u.k)} no puede abandonar ${u.hex} (${esName(FG.k)} fijo) y queda eliminado.`,'elim');yield* this.eliminate(u);return;}}
+  if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   const cand=NB[u.hex].filter(x=>this.edgeDist(x,s)<d0);
   const good=cand.filter(x=>!this.impass(x)&&!this.enemyIn(x,s)&&this.B.edge(u.hex,x)!=='Cliff');
-  if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');this.eliminate(u);return;}
+  if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   const h=good.length===1?good[0]:yield this.ask(s,'retreat',`${esName(u.k)} se retira (${n-i} hexágono(s) restantes): elige el hexágono.`,good.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
   const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack([u],from);if(u.loc!=='map')return;
-  u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);this.updateControl();}},
+  u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);yield* this.updateControlG();}},
  // ---------------- artillería ----------------
  *orderArtillery(s){const P=this.P[s];const r=P.radio;let star=false;
   if(this.sc.ssr.nightBP&&!this.sc.ssr.noStar){star=!r?true:(yield this.ask(s,'starOrArt','De noche: ¿pides una bengala o fuego de artillería con la radio?',[{v:'star',label:'Bengala'},{v:'art',label:'Artillería (radio)'}]))==='star';}
@@ -2562,7 +2572,7 @@ Object.assign(Game.prototype,{
    todoA.splice(todoA.indexOf(x),1);if(!this.at(x).length&&!this.hm[x].fort)continue;
    const ro=yield* this.roll(s,'impacto de artillería en '+x,{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});let tot=fp+ro.sum+(this.B.h[x].t==='Woods'?2:0)-(this.sc.ssr.beachhead&&this.B.h[x].beach?2:0);
    this.L(`Impacto en ${x}: ${fp} + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');
-   if(ro.sum===vul&&!this.hm[x].fort&&tk(x).length){for(const t of tk(x)){this.L(`¡${esName(t.k)} destruido por el impacto!`,'elim');this.eliminate(t);}}
+   if(ro.sum===vul&&!this.hm[x].fort&&tk(x).length){for(const t of tk(x)){this.L(`¡${esName(t.k)} destruido por el impacto!`,'elim');yield* this.eliminate(t);}}
    if(ro.sum===vul&&this.hm[x].fort){this.L(`¡${FORTES[this.hm[x].fort]} destruida!`,'elim');if(this.hm[x].fort==='bunker')for(const w of Object.values(this.wpns))if(w.sherman&&w.loc==='unit'&&this.units[w.unit].hex===x){this.L('El obús del Sherman queda eliminado.','elim');this.elimWpn(w);}delete this.hm[x].fort;}
    for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[]});}
   this.artyHex=null;}
@@ -2575,7 +2585,7 @@ Object.assign(Game.prototype,{
   this.lastEvent={side:s,card:c,ev};
   this.L(`EVENTO para ${SIDENAME[s]}: ${EVES[ev]||ev}${ev==='breeze'?' (dirección '+cd.dir+')':''}.`,'event');
   yield* this.runEvent(s,ev,cd);
-  yield* this.resolveMelees();this.updateControl();},
+  yield* this.resolveMelees();yield* this.updateControlG();},
  noFortEvent(){if(this.sc.ssr.frozen){this.L('Ultracongelados: el evento no tiene efecto.');return true;}return false;},
  closest(h,list,hexOf){let bd=99,res=[];for(const x of list){const d=hexDist(h,hexOf(x));if(d<bd){bd=d;res=[x];}else if(d===bd)res.push(x);}return res;},
  *runEvent(s,ev,cd){const o=OTHER[s];const P=this.P[s];
@@ -2600,7 +2610,7 @@ Object.assign(Game.prototype,{
    const bl=ALLHEX.filter(h=>this.hm[h].blaze);for(const h of bl){const n=dirNeighbor(h,cd.dir);if(n&&!this.isWater(n))yield* this.putBlaze(n);}return;}
   case 'c and c':this.addVP(s,[1,2,3,4,5].filter(n=>this.objCtl[n]===s).length,'mando y control');return;
   case 'commissar':{const c=this.onMap(s).filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Comisario: elige una unidad dañada.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));
-   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');this.eliminate(u);}else this.rally(u);return;}
+   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');yield* this.eliminate(u);}else this.rally(u);return;}
   case 'cower':{const ls=this.onMap(s).filter(u=>CAT[u.k].kind==='leader'||CAT[u.k].kind==='hero');for(const u of this.onMap(s))if(CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&!u.sup&&!ls.some(l=>this.inRadius(l,u)))this.suppress(u,'acobardarse');return;}
   case 'deploy':{const who=s;/* E52.1 errata oficial: el jugador receptor */const c=this.onMap(who).filter(u=>CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&u.side!==this.pS);if(!c.length)return;
    const v=yield this.ask(who,'evUnit','Desdoblar: puedes dividir un pelotón en dos dotaciones.',[{v:'no',label:'No'}].concat(c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex}))));if(v==='no')return;
@@ -2628,7 +2638,7 @@ Object.assign(Game.prototype,{
    const v=yield this.ask(s,'interrog','Interrogatorio: elige una carta de la mano rival para que la descarte.',[{v:'no',label:'Ninguna'}].concat(H.map(c=>({v:c,card:c,label:this.cardName(c)}))),{revealHand:o});
    if(v!=='no'){this.playCard(o,v);this.L(`${SIDENAME[o]} descarta ${this.cardName(v)}.`);}return;}
   case 'kia':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Muerto en combate: elimina una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));
-   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');this.eliminate(this.units[v]);return;}
+   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');yield* this.eliminate(this.units[v]);return;}
   case 'medic':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','¡Médico!: recupera una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));this.rally(this.units[v]);return;}
   case 'malfunction':{const h=yield* this.randomHex(s);const ws=Object.values(this.wpns).filter(w=>w.loc==='unit'&&!w.broken&&this.units[w.unit]&&this.units[w.unit].loc==='map');if(!ws.length)return;
    let c=this.closest(h,ws,w=>this.units[w.unit].hex);let w=c[0];if(c.length>1){const v=yield this.ask(s,'evWpn','Avería: elige el arma afectada (empate en distancia).',c.map(x=>({v:x.id,label:`${esName(x.k)} (${SIDENAME[x.side]}) en ${this.units[x.unit].hex}`,hex:this.units[x.unit].hex})));w=this.wpns[v];}
@@ -2639,7 +2649,7 @@ Object.assign(Game.prototype,{
   case 'mission objective':{const c=this.drawChit();if(!c)return;if(OBJCHITS[c].open){this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');}else{P.secret.push(c);this.L(`${SIDENAME[s]} roba un objetivo secreto.`,'obj');}return;}
   case 'strategic objective':{const c=this.drawChit();if(!c)return;this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');return;}
   case 'pow':{const c=this.onMap(s).filter(u=>u.broken&&this.onMap(o).some(e=>e.hex===u.hex||adj(e.hex,u.hex)));if(!c.length)return;
-   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';this.eliminate(this.units[v]);this.elimCause=null;return;}
+   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';yield* this.eliminate(this.units[v]);this.elimCause=null;return;}
   case 'recon':{const sec=this.P[o].secret;if(!sec.length)return;let c=sec[0];if(sec.length>1)c=yield this.ask(o,'recon','Reconocimiento: revela uno de tus objetivos secretos.',sec.map(x=>({v:x,label:'Objetivo '+x})));
    sec.splice(sec.indexOf(c),1);this.chits.open.push(c);this.L(`Se revela el objetivo secreto ${c} de ${SIDENAME[o]}.`,'obj');return;}
   case 'sappers':{const hs=ALLHEX.filter(h=>this.hm[h].fort==='mines'||this.hm[h].fort==='wire');if(!hs.length)return;
@@ -2678,7 +2688,7 @@ Object.assign(Game.prototype,{
   else{const dh=new Set(this.deployHexes(s,{}));hs=ALLHEX.filter(h=>dh.has(h)&&!this.impass(h)&&!this.at(h).length&&this.hexCover(h)>=1);}
   hs=hs.filter(h=>this.figIn(h,s)+this.fig(u)<=this.STK);if(!hs.length){this.L('No hay dónde colocarla.');return;}
   const h=hs.length===1?hs[0]:yield this.ask(s,'supportHex',`Coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''}.`,hs.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');this.updateControl();}
+  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
 });
 // ===== Reglas especiales de Paracaidistas =====
 Object.assign(Game.prototype,{
@@ -2698,10 +2708,10 @@ Object.assign(Game.prototype,{
    const c1=yield* this.revealQuiet(s),c2=yield* this.revealQuiet(OTHER[s]);const h1=CARDS[c1].hex,h2=CARDS[c2].hex;
    const chooser=this.isLeader(u)?s:OTHER[s];
    const h=h1===h2?h1:yield this.ask(chooser,'dropHex',`${esName(u.k)} cae en ${h1} o en ${h2}: elige.`,[h1,h2].map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);this.eliminate(u);continue;}
+   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);yield* this.eliminate(u);continue;}
    this.place(u,h);const s1=CARDS[c1].w+CARDS[c1].c,s2=CARDS[c2].w+CARDS[c2].c;
    if(s1%2&&s2%2){u.broken=true;this.L(`${esName(u.k)} llega desorganizado a ${h}.`);}else if(!(s1%2)&&!(s2%2)){u.sup=true;this.L(`${esName(u.k)} llega intimidado a ${h}.`);}else this.L(`${esName(u.k)} se despliega en ${h}.`);}
-  this.reshuffle('A');this.reshuffle('L');this.updateControl();},
+  this.reshuffle('A');this.reshuffle('L');yield* this.updateControlG();},
  *revealQuiet(s){const P=this.P[s];if(!P.deck.length)this.reshuffle(s);const c=P.deck.pop();P.disc.push(c);return c;},
  drawIta(){if(!this.itaDeck||!this.itaDeck.length){this.itaDeck=this.shuffle(Object.keys(CARDS).filter(k=>CARDS[k].nat==='I'));}return this.itaDeck.pop();},
  *paraLandGroup(x,us){ // 86: aterrizaje con el mazo italiano; el Líder cae en el hex amigo más cercano sin Líder
@@ -2718,7 +2728,7 @@ Object.assign(Game.prototype,{
    this.place(u,h);u.broken=br;this.L(`${esName(u.k)} cae en ${h}${br?', desorganizado':''}.`);}
   for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];const cand=this.onMap(s).filter(u=>!u.wpn&&!this.isLeader(u));if(!cand.length)continue;
    const v=yield this.ask(s,'deployW',`¿Qué unidad lleva ${esName(w.k)}?`,cand.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{wpn:w.id,deploy:true});const u=this.units[v];u.wpn=w.id;w.unit=u.id;w.loc='unit';}
-  this.reshuffle(s);this.updateControl();}
+  this.reshuffle(s);yield* this.updateControlG();}
 });
 
 // ===== Resistencia (Combat Commander: Resistance!) — reglas de la facción partisana R1–R15 =====
@@ -2786,7 +2796,7 @@ Object.assign(Game.prototype,{
   const c=this.onMap(s).filter(u=>u.k===nm&&!u.broken&&!u.act);if(!c.length)return;
   const v=yield this.ask(s,'musterPick',`Reunir: elige la unidad (${esName(nm)}) que se sustituye por la siguiente más grande (${PUP[T]}).`,c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{});
   const u=this.units[v];u.k='P:'+PUP[T];u.act=true;this.L(`${esName(nm)} de ${u.hex} se refuerza y pasa a ser ${esName(u.k)} (activada).`,'good');
-  this.updateControl();},
+  yield* this.updateControlG();},
  musterOk(s,type){const T=type[0].toUpperCase()+type.slice(1);return this.onMap(s).some(u=>u.k==='P:'+T&&!u.broken&&!u.act);},
  // ---- refuerzos por avistamiento (R1.5, R7.2.2) ----
  *placeReinfP(x,rs){const used=new Set();
@@ -2795,7 +2805,7 @@ Object.assign(Game.prototype,{
    const h=hs.length===1?hs[0]:yield this.ask(x,'reinf',`Refuerzo: coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''} en un marcador de avistamiento.`,hs.map(y=>({v:y,label:y,hex:y})),{unit:u.id});
    this.place(u,h);used.add(h);this.L(`${SIDENAME[x]} recibe refuerzos: ${this.uname(u)} en ${h}.`);
    this.sights.splice(this.sights.indexOf(h),1);} // R7.2.2: se retira un marcador de cada hexágono donde llega un refuerzo
-  this.updateControl();},
+  yield* this.updateControlG();},
  // ---- Moral de cerco (R3.2) ----
  pEncircle(u){const i=this.pForceDraw();const [t,b]=PFORCE[i-1];const c=CAT[u.k];const nb=CAT['P:'+b];const sizeOf=k=>({Gang:6,Band:5,Troop:4,Section:3,Crew:2}[k.replace('P:','')]||1);
   this.L(`Moral de cerco: carta de Fuerza PF-${i}; unidad inferior ${esName('P:'+b)}.`,'minor');
@@ -2803,7 +2813,7 @@ Object.assign(Game.prototype,{
   this.L(`${this.uname(u)} en ${u.hex} se dispersa y es sustituida por ${esName('P:'+b)} (dañada).`,'brk');
   u.k='P:'+b;u.broken=true;return true;},
  // ---- Melé irregular (R5) ----
- inMelee(h){return !!h&&this.irr&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
+ inMelee(h){return !!h&&(this.irr||this.sc.ssr.stal)&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
  // ---- Cloacas (R6) ----
  sightZoneHexes(z){const B=this.B;const ok=h=>!this.impass(h)&&!this.isWater(h);const bl=h=>B.h[h].t==='Building';const isObj=h=>!!B.h[h].obj;
   if(z==='bldgNoObj')return ALLHEX.filter(h=>ok(h)&&bl(h)&&!isObj(h));
@@ -2835,7 +2845,7 @@ Object.assign(Game.prototype,{
    const dest=NB[from].filter(h=>!this.impass(h)&&!this.hm[h].blaze&&(a[0]!=='u'||this.figIn(h,s)+this.fig(this.units[a.slice(2)])<=this.STK));if(!dest.length)return true;
    const h=yield this.ask(s,'discHex','Discreción: elige el hexágono adyacente.',dest.map(y=>({v:y,label:y,hex:y})),{});
    if(a[0]==='u'){const u=this.units[a.slice(2)];this.moveSilent(u,h);}else{this.sights.splice(this.sights.indexOf(from),1);this.sights.push(h);}
-   this.L(`Discreción: ${a[0]==='u'?esName(this.units[a.slice(2)].k):'marcador de avistamiento'} pasa a ${h}.`,'good');this.updateControl();return true;}
+   this.L(`Discreción: ${a[0]==='u'?esName(this.units[a.slice(2)].k):'marcador de avistamiento'} pasa a ${h}.`,'good');yield* this.updateControlG();return true;}
   return false;},
  moveSilent(u,h){const c=u.hex;u.hex=h;if(u.wpn)this.wpns[u.wpn].hex=h;},
  // ---- Melé de Resistencia ----
@@ -3001,7 +3011,7 @@ const RSG_Q={
 function rsgAxisQ(natA,natL,y,r){let k;
  if(natA==='G'){k=y<=41?'6A_3941':y===42?'6A_42':y<=44?'6A_4344':'6A_45';}
  else if(natL==='S'){k=y<=40?'6B_3940':y<=44?'6B_4144':null;}
- else k=y<=43?'6B_3943NS':null;
+ else if(y===39)return 'E';else k=y<=43?'6B_3943NS':null;
  return k?RSG_Q[k][r]:null;}
 function rsgAlliedQ(nat,y,r){let k;
  if(nat==='U')k=y===43?'7A_43':y===44?'7A_44':y===45?'7A_45':null;
@@ -3053,14 +3063,19 @@ function rsgSupName(nat,n,fl){
  if(n==='Guards Squad')return 'Guard Squad';
  if(/ Squad$/.test(n))return n;
  const w=W[n]||n;return 'Weapon Team+'+((fl==='US'&&w==='HMG')?'U:':'')+w;}
+const RSG_OR={G:{'Lt Huntziger':'Lt Bolter','Lt Bolter':'Lt Huntziger','Sgt Benzing':'Sgt Grein','Sgt Grein':'Sgt Benzing'}};
 function rsgSupportOpts(nat,roll,year,ctx){
  if(RSG_SUP[nat]){const res=[];const ch=ctx&&ctx.chit;
   for(const n in RSG_SUP[nat])for(const [r,c,ys,fl] of RSG_SUP[nat][n]){if(r!==roll)continue;if(!ys.some(([a,b])=>year>=a&&year<=b))continue;
    if(fl==='FIN'&&ch!=='A')continue;if(fl==='Belgian'&&ch!=='S')continue;if(fl==='Polish'&&ch!=='T')continue;if(fl==='French'&&ch!=='V'&&ch!=='Z')continue;
    res.push({k:rsgSupName(nat,n,fl),c});}
   return res;}
- const yr=year%100;return ((SUPPORT[nat]||{})[roll]||[]).filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).map(([k])=>({k,c:rsgCost(nat,k,roll)}));}
-function rsgItemOb(k){if(k.startsWith('Radio:'))return [[k,1]];const p=k.split('+');return p.map(x=>[x,1]);}
+ const yr=year%100;const base=((SUPPORT[nat]||{})[roll]||[]).filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).map(([k])=>({k,c:rsgCost(nat,k,roll)}));
+ // fila «A o B» de la tabla alemana: con una tirada se puede disponer de uno solo de los dos (FAQ)
+ const res=[];for(const x of base){res.push(x);const p=RSG_OR[nat]&&RSG_OR[nat][x.k];if(p&&!base.some(y=>y.k===p))res.push({k:p,c:rsgCost(nat,p,roll)});}return res;}
+function rsgItemOb(k,id){if(k.startsWith('Radio:'))return [[k,1]];const p=k.split('+');
+ // RS.7: el arma comprada con una unidad se asigna a ella; una unidad suelta no puede recibir armas de la OB
+ return p.map(x=>[x,1,p.length>1?{pair:id}:{noOb:1}]);}
 // construye el escenario a partir del descriptor
 function rsgBuild(d){
  const nat={A:d.natA||'G',L:d.natL},year=1900+d.year;const ob={A:[],L:[]},orders={},sur={},ini={},pv={},q={},disc={};
@@ -3070,7 +3085,8 @@ function rsgBuild(d){
   for(const k in o.u){if(k==='Leader')continue;const n=o.u[k][i];if(n>0)ob[s].push([rsgUnitName(nat[s],k),n]);}
   if(o.by){for(const k in o.by)for(const [a,b,arr] of o.by[k])if(d.year>=a&&d.year<=b&&arr[i]>0)ob[s].push([k,arr[i]]);}
   if(o.lm&&i===0){if(d.year<=43)ob[s].push(['Light Mortar',3]);else ob[s].push(['Medium Mortar',2]);}
-  for(const k of d.buys[s])for(const it of rsgItemOb(k))ob[s].push(it);}
+  d.buys[s].forEach((k,j)=>{for(const it of rsgItemOb(k,s+j))ob[s].push(it);});}
+ if(d.radio&&d.radioSide)ob[d.radioSide].push([d.radio,1]);
  let mines=null;
  const def=d.def,att=def?(def==='A'?'L':'A'):null;
  for(const id of d.forts){const f=RSG_FORT.find(x=>x.id===id);for(const [k,n] of f.ob)ob[def].push([k,n]);if(f.mine)mines=f.mine;}
@@ -3111,16 +3127,19 @@ function* rsgGen(rnd,cfg){
  for(const s of ['A','L']){const ob=RSG_OOB[nat[s]][d.ob[s].L],n=ob.u.Leader[d.ob[s].i];const mod=(d.q[s]==='E'?1:d.q[s]==='G'?-1:0)+(RSG_LMOD[nat[s]][yy]||0);
   while(d.leaders[s].length<n){const r=Math.min(7,d6()+mod),nm=RSG_LEADERS[nat[s]][Math.max(0,r)];if(!d.leaders[s].includes(nm))d.leaders[s].push(nm);}
   L.push(`EA6. Líderes ${s==='A'?'del Eje':'aliados'}: ${d.leaders[s].join(', ')}.`);}
- // EA7 refuerzos
- const buy=function*(s){const r=d2(),op=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L});L.push(`EA7. ${s==='A'?'El Eje tira':'Los Aliados tiran'} en su tabla de refuerzos: ${r}.`);if(!op.length)return;
-  const a=yield {side:s,kind:'rsgBuy',msg:`EA7. Tirada ${r} en tu tabla de refuerzos: puedes comprar una ficha (su coste en PV se resta de tu ventaja).`,opts:[{v:'no',label:'No comprar'}].concat(op.map(x=>({v:x.k,label:`${x.k.replace('+',' con ')} — ${x.c} PV`})))};
-  if(a==='no')return;const it=op.find(x=>x.k===a);d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`EA7. Compra ${a} por ${it.c} PV. PV: ${m}.`);};
+ // RS.7 (Playbook 20.º aniversario): tirada en la tabla de apoyo; se compran una o más unidades que no sean radios, disponibles en el año
+ const buy=function*(s){const r=d2();let op=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L}).filter(x=>!x.k.startsWith('Radio:'));L.push(`RS.7. ${s==='A'?'El Eje tira':'Los Aliados tiran'} en su tabla de apoyo: ${r}.`);if(!op.length)return;
+  let n=0;while(op.length){const a=yield {side:s,kind:'rsgBuy',msg:`RS.7. Tirada ${r} en tu tabla de apoyo: debes comprar una o más unidades (su coste en PV se resta de tu ventaja).${n?' Ya compradas: '+n+'.':''}`,opts:(n?[{v:'no',label:'Terminar'}]:[]).concat(op.map(x=>({v:x.k,label:`${x.k.replace('+',' con ')} — ${x.c} PV`})))};
+   if(a==='no')break;const it=op.find(x=>x.k===a);op=op.filter(x=>x!==it&&!(RSG_OR[nat[s]]&&RSG_OR[nat[s]][it.k]===x.k));n++;d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`RS.7. Compra ${a} por ${it.c} PV. PV: ${m}.`);}};
  if(m!==0){const first=m>0?'A':'L';yield* buy(first);if(first==='A'?m<0:m>0)yield* buy(first==='A'?'L':'A');}
  // EA8–EA9
  d.vp=m;const def=m>0?'A':m<0?'L':null;d.def=def;
  if(def){let x=Math.abs(m),opts;for(;;){opts=rsgFortOpts(x,d.forts);if(!opts.length)break;
   const a=yield {side:def,kind:'rsgFort',msg:`EA9. Defensor: puedes gastar hasta ${x} PV en fortificaciones.`,opts:[{v:'no',label:'Terminar'}].concat(opts.map(f=>({v:f.id,label:`${f.n} — ${f.c} PV`})))};
   if(a==='no')break;const f=RSG_FORT.find(z=>z.id===a);d.forts.push(a);x-=f.c;d.vp+=def==='A'?-f.c:f.c;}}
+ // RS.11.1: el atacante tira en su tabla de apoyo y debe comprar una radio disponible del año
+ if(def){const s=def==='A'?'L':'A';const r=d2();const ro=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L}).filter(x=>x.k.startsWith('Radio:'));L.push(`RS.11.1. El atacante tira en su tabla de apoyo: ${r}.`);
+  if(ro.length){const a=yield {side:s,kind:'rsgBuy',msg:`RS.11.1. Tirada ${r}: debes comprar una radio.`,opts:ro.map(x=>({v:x.k,label:`${x.k} — ${x.c} PV`}))};const it=ro.find(x=>x.k===a)||ro[0];d.radio=it.k;d.radioSide=s;d.vp+=def==='A'?it.c:-it.c;L.push(`RS.11.1. Compra ${it.k} por ${it.c} PV. PV: ${d.vp}.`);}}
  L.push(`EA8. ${def?(def==='A'?'El Eje es el defensor':'Los Aliados son el defensor'):'Ambos bandos en reconocimiento'}; PV iniciales ${d.vp}.`);
  d.tie=rnd()<0.5?'A':'L';d.log=L;return d;}
 
@@ -3585,7 +3604,7 @@ function renderCounters(){const g=UI.g,d=UI.dec;const L=$('#ctrs');let s='';cons
   if(g.hctl&&g.hctl[h])s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:${g.hctl[h]==='A'?'#555':'#a33'};color:#fff">Control ${g.sc.ssr.hexCtl.vp} PV</div>`;
   if(g.hm[h].rub)s+=`<div class="mk lbl" style="left:${x-30}px;top:${y-6}px;background:#8a7a6a;color:#fff">Escombros</div>`;
   if(g.prf&&g.prf.includes(h))s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:#2f6f8f;color:#fff">Pre-Reg.</div>`;
-  if(g.irr&&g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
+  if(g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
   if(hm.blaze)s+=`<img class="mk" src="${IMAGES.m_blaze}" style="left:${x-24}px;top:${y-24}px;width:48px">`;
   const ob=g.B.h[h].obj;if(ob&&g.objCtl[ob]){const nat=g.P[g.objCtl[ob]].nat;s+=`<div class="ctl" style="left:${x+22}px;top:${y+20}px;background:${NATCOL[nat]}">${ob}</div>`;}
   const us=g.at(h);if(!us.length)continue;
@@ -3883,7 +3902,7 @@ const HELP={
  stal_stack:{f:'stal',g:'fi dp',r:'Stalingrado',t:'Apilamiento sin límite',s:'No hay límite de apilamiento; cada figura por encima de 7 en un hex reduce en 1 su cobertura.'},
  stal_sniper:{f:'stal',g:'ev fi',r:'Stalingrado',t:'Francotirador urbano',s:'En entorno urbano el Francotirador tiene efectos aumentados (+2/+4).'},
  stal_sewer:{f:'stal',g:'mv',r:'Stalingrado',t:'Cloacas',s:'Las unidades rusas pueden moverse por las cloacas del escenario y salir por otra boca de cloaca.'},
- stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán (no implementado)',s:'La regla de resolver las melés al inicio del turno alemán no está implementada: el playbook de Stalingrado no está disponible.'},
+ stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán',s:'ST7.1 (errata FAQ): las unidades en un hex en melé no pueden activarse para disparar. En Stalingrado un hex en melé recibe un marcador de Melé y la melé solo se resuelve al comienzo del turno del jugador alemán: las unidades soviéticas asaltadas pueden marcharse antes y las adyacentes pueden Avanzar al hex para unirse a la lucha (fuente: reseña del Battle Pack #2; el texto íntegro de la regla no es público).'},
  gunEmpl:{f:'gunEmpl',g:'dp main',r:'47/147',t:'Emplazamientos de cañón',s:'Hay una ficha de objetivo oculta (A–Q) en cada búnker; su valor en PV se decide al azar y nadie lo ve. Se ignoran los objetivos impresos y los eventos de objetivos. El Eje pone una escuadra o equipo en cada búnker; el resto en las columnas A–G, y los líderes con una escuadra o equipo.'},
  preBombard:{f:'preBombard',g:'dp tm',r:'47/147',t:'Bombardeo previo',s:'Tras el despliegue del Eje se barajan ambos mazos y se roban 5 hexes de cada uno. Se destruyen los búnkeres de esos hexes y se rompen las unidades alemanas (todas en el 147) en ellos y en los hexes adyacentes.'},
  landing:{f:'landing',g:'dp',r:'47/147',t:'El desembarco',s:'Las unidades estadounidenses van a una bolsa. Se sacan 7 (47) o 12 (147) al azar y las colocas, una por hex, en los hexes de playa indicados.'},
@@ -4177,4 +4196,102 @@ const _fm=fitMap;fitMap=function(){UI._fitting=true;try{_fm();}finally{UI._fitti
 window.coverFit=function(){const box=$('#mapbox').getBoundingClientRect();const zW=Math.min(box.width/UI.W,box.height/UI.H);
  if(PORT.matches&&box.height>UI.H*zW*1.3){UI._fitting=true;const z=Math.min(box.height/UI.H,zW*1.5);UI.zoom=z;UI.px=(box.width-UI.W*z)/2;UI.py=(box.height-UI.H*z)/2;applyT();UI._fitting=false;}else fitMap();};
 })();
-</script></body></html>
+</script><script>window.OFFLINE_CFG={key:'cc',data:'cc-data',list:async function(){return await (await fetch('offline-files.json')).json()}};</script><script>/* offline.js — descarga y comprobación del modo sin conexión, con aviso visible.
+   Configuración (antes de cargar este archivo):
+     window.OFFLINE_CFG = { key:'cc', data:'cc-data', list: async()=>[urls relativas a la página] }
+   - Espera a que el service worker esté activo, descarga lo que falte en la caché `data` y COMPRUEBA que está guardado.
+   - Primera vez (o tras instalar la app): tarjeta verde «Instalación completa» que se queda hasta pulsar «Entendido».
+   - Siguientes veces: aviso breve; si faltan archivos, aviso naranja con reintento. */
+(function () {
+  var C = window.OFFLINE_CFG || {};
+  if (!C.list || !('caches' in window) || !navigator.serviceWorker) return;
+  var KEY = 'offline:' + (C.key || 'app'), DATA = C.data || 'app-data', el, running = false, retryT, hideT;
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var mb = function (b) { return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB'; };
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
+
+  function box() {
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'offlineBanner'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:2147483000;width:max-content;max-width:min(94vw,520px);box-sizing:border-box;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #000a;display:none';
+    (document.body || document.documentElement).appendChild(el); return el;
+  }
+  function show(kind, html, btnText, btnFn, autoHideMs) {
+    var b = box(); clearTimeout(hideT);
+    var st = { prog: ['#1c2a3f', '1px solid #3c8dff'], ok: ['#12331f', '2px solid #38c172'], warn: ['#3a2a10', '2px solid #f0a020'] }[kind];
+    b.style.background = st[0]; b.style.border = st[1]; b.style.display = 'block';
+    b.innerHTML = html;
+    if (btnText) {
+      var x = document.createElement('button'); x.textContent = btnText;
+      x.style.cssText = 'display:block;margin:8px 0 0 auto;padding:6px 16px;border:0;border-radius:8px;background:#fff;color:#111;font:600 14px system-ui;cursor:pointer';
+      x.onclick = function () { btnFn && btnFn(); }; b.appendChild(x);
+    }
+    if (autoHideMs) hideT = setTimeout(hide, autoHideMs);
+  }
+  function hide() { if (el) el.style.display = 'none'; }
+  function bar(p) { return '<div style="height:6px;background:#ffffff33;border-radius:3px;margin-top:6px;overflow:hidden"><div style="height:100%;width:' + Math.round(p * 100) + '%;background:#3c8dff"></div></div>'; }
+
+  async function have(u) { try { return !!(await caches.match(u, { ignoreSearch: true })); } catch (e) { return false; } }
+  async function missing(list) { var m = []; for (var i = 0; i < list.length; i++) if (!(await have(list[i]))) m.push(list[i]); return m; }
+  async function fetchOne(u) {
+    for (var t = 0; t < 3; t++) {
+      try {
+        var r = await fetch(u, { cache: 'reload' });
+        if (r.ok) { var n = (await r.clone().blob()).size; var c = await caches.open(DATA); await c.put(u, r); return n; }
+      } catch (e) { }
+      await sleep(600 * (t + 1));
+    }
+    return -1;
+  }
+
+  async function finish(total, bytes, stamp) {
+    var prev = ls(KEY + ':ok'); ls(KEY + ':ok', stamp);
+    if (!prev || prev !== stamp) {
+      var upd = !!prev;
+      show('ok', '<b>✔ ' + (upd ? 'Actualización descargada' : 'Instalación completa') + '</b><br>Los ' + total + ' archivos del juego' + (bytes ? ' (' + mb(bytes) + ')' : '') +
+        ' ya están guardados en este equipo. Puedes cerrar la app y jugar <b>sin conexión</b>.', 'Entendido', hide);
+    } else {
+      show('ok', '✔ Listo para jugar sin conexión', null, null, 4000);
+    }
+  }
+  function warn(n) {
+    show('warn', '<b>⚠ Faltan ' + (n > 0 ? n + ' archivos' : 'archivos') + ' para jugar sin conexión.</b><br>Conéctate a internet y deja la app abierta: se descargarán solos.', 'Reintentar', function () { run(); });
+  }
+
+  async function run() {
+    if (running) return; running = true; clearTimeout(retryT);
+    try {
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+      var reg; for (var i = 0; i < 12 && !(reg = await navigator.serviceWorker.getRegistration()); i++) await sleep(500);
+      if (!reg) return; // sin service worker (p. ej. archivo abierto en local): no hay modo sin conexión que verificar
+      if (!reg.active && !ls(KEY + ':ok')) show('prog', '<b>⬇ Instalando para jugar sin conexión…</b><br><span style="opacity:.8">No cierres la app hasta que aparezca «Instalación completa».</span>');
+      await Promise.race([navigator.serviceWorker.ready, sleep(60000)]);
+      reg = await navigator.serviceWorker.getRegistration();
+      if (!reg || !reg.active) { hide(); return; }
+      var list = await C.list(), total = list.length, stamp = total + ':' + list[0] + ':' + list[total - 1];
+      var miss = await missing(list);
+      if (!miss.length) { await finish(total, 0, stamp); return; }
+      if (navigator.onLine === false) { warn(miss.length); return; }
+      var done = total - miss.length, bytes = 0, q = miss.slice(), first = !ls(KEY + ':ok');
+      var paint = function () { show('prog', '<b>⬇ ' + (first ? 'Instalando' : 'Actualizando') + ' para jugar sin conexión…</b> ' + done + '/' + total + (bytes ? ' · ' + mb(bytes) : '') + '<br><span style="opacity:.8">No cierres la app hasta que aparezca «Instalación completa».</span>' + bar(done / total)); };
+      paint();
+      var w = async function () { while (q.length) { var n = await fetchOne(q.shift()); if (n >= 0) { done++; bytes += n; } paint(); } };
+      await Promise.all([w(), w(), w(), w()]);
+      var still = await missing(list);
+      if (!still.length) await finish(total, bytes, stamp); else { warn(still.length); retryT = setTimeout(run, 20000); }
+    } catch (e) { warn(-1); retryT = setTimeout(run, 30000); }
+    finally { running = false; }
+  }
+
+  window.OFFLINE = { run: run };
+  window.addEventListener('online', function () { setTimeout(run, 800); });
+  window.addEventListener('appinstalled', function () { ls(KEY + ':ok', null); setTimeout(run, 500); });
+  var had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (had) show('prog', '<b>Nueva versión instalada.</b> Recarga para usarla.', 'Recargar', function () { location.reload(); });
+    had = true;
+  });
+  function start() { setTimeout(run, 800); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script><script>try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})}catch(e){}</script></body></html>

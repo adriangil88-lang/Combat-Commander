@@ -20,7 +20,11 @@ html=f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="
 <div id="dec"></div><div id="side"><div id="tabs"></div><div id="pane"></div></div><div id="hand"></div></div></div>
 <div id="cover"></div>
 <script>window.onerror=function(m,src,l,c,e){{var x=document.getElementById('jserr');if(x)x.textContent='Error al iniciar: '+m+' (línea '+l+')';}};</script><script>{chr(10).join(parts)}</script></body></html>'''
-open('build/CombatCommanderEuropa.html','w').write(html)
+# Modo sin conexión: registro del service worker + aviso (solo en la versión web; el artefacto cc-europa.html no lo lleva)
+off=open('src/offline.js').read()
+inject="<script>window.OFFLINE_CFG={key:'cc',data:'cc-data',list:async function(){return await (await fetch('offline-files.json')).json()}};</script><script>"+off+"</script><script>try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})}catch(e){}</script>"
+head,tail=html.rsplit('</body>',1)
+open('build/CombatCommanderEuropa.html','w').write(head+inject+'</body>'+tail)
 art=html.split('<body>',1)[1].rsplit('</body>',1)[0]
 art='<title>Combat Commander Europa</title><style>'+css+'</style>'+art
 open('build/cc-europa.html','w').write(art)

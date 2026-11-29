@@ -1018,7 +1018,7 @@ SCEN.push(
  year:1944, vp:7, q:{A:'Line',L:'Line'}, orders:{A:3,L:3}, posture:{A:'defend',L:'attack'}, init:'L', time:3, sd:9,
  obj:{open:['M'], A:'rand', L:'rand', exclude:['W']}, control:{A:'all',L:[]}, surrender:{A:6,L:11},
  deploy:{mode:'seq', first:'A', L:{depth:3}, A:{depth:12}},
- ob:{A:[['SS HQ Squad',4],['SS Supply Squad',4],['Lt Asmus',1],['Lt Lorenz',1],['LMG',1],['wire',5]],
+ ob:{A:[['SS HQ Squad',3],['SS Supply Squad',3],['SS HQ Squad',1,{t:5,cols:'IJKLMNO'}],['SS Supply Squad',1,{t:6,cols:'IJKLMNO'}],['Lt Asmus',1],['Lt Lorenz',1],['LMG',1],['wire',5]],
      L:[['Weapon Team',3],['LMG',3],['Line Squad',5],['Territorial Squad',3],['Light Mortar',2],['Sgt McAndrew',1],['Cpl Bishop',1],['Lt McLeod',1]]}, first:'L',
  ssr:{normandy:1,bocage:1,noExit:'both', mist:1,creep:1},
  notes:["1. Rigen las reglas especiales de Normandía.","2. OBJETIVO CHEUX: no añadas el Objetivo W a la bolsa. Ningún bando obtiene PV de salida; la unidad que salga voluntariamente es eliminada.","3. UNIDADES SOBREPASADAS: el Eje pone una de sus Escuadras Sobrepasadas en la casilla 5 del Registro de Tiempo y la otra en la 6. Al entrar, se colocan en cualquier hex libre de las filas I-O con Cobertura ≥1.","4. DEFENSAS DE RETAGUARDIA: el Eje despliega su Alambrada después del Aliado.","5. BARRERA RODANTE: tras el despliegue el Aliado hace una tirada de Impacto de Artillería de 12 FP contra cada hex ocupado por el Eje, ignorando los disparadores de dados. Si un Total de Ataque supera el doble del Total de Defensa, esa unidad queda KO (y su arma) y se pone en la casilla 4 del Registro de Tiempo. Tras la barrera, baraja ambos mazos. Cuando una unidad del Eje entre desde la casilla 4 puede colocarse en cualquier hex de despliegue con Cobertura ≥1.","6. NIEBLA: toda LDV se bloquea más allá de alcance 5. Hay un Obstáculo 1 inherente en cada hex, acumulable con el de Campo (no con Humo).","Datos y reglas según la hoja oficial del escenario. El motor automatiza lo que afecta al despliegue, PV, salidas, minas, cartas iniciales y mazos de reserva; el resto de reglas especiales se aplica a mano."]},
@@ -1666,6 +1666,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   const hexes=ALLHEX.filter(h=>this.onEdge(h,x)&&!this.impass(h));
   const anyE=ALLHEX.filter(h=>(h[0]==='A'||h[0]==='O'||h.slice(1)==='1'||h.slice(1)==='10')&&!this.impass(h));
   for(const u of rs){if(u.hid){const c2=ALLHEX.filter(h=>this.edgeDist(h,x)<((this.sc.deploy[x]&&this.sc.deploy[x].depth)||8)&&this.hexCover(h)>=1&&!this.enemyIn(h,x)&&!this.impass(h)&&this.figIn(h,x)+this.fig(u)<=this.STK);if(c2.length){const h=yield this.ask(x,'reinf',`Unidad oculta: coloca ${this.uname(u)} en un hex de despliegue original con Cobertura ≥1.`,c2.map(h=>({v:h,label:h,hex:h})),{unit:u.id});this.place(u,h);this.L(`${SIDENAME[x]}: ${this.uname(u)} sale de la ocultación en ${h}.`);continue;}}
+   if(u.o&&u.o.cols){const c3=ALLHEX.filter(h=>u.o.cols.includes(h[0])&&this.hexCover(h)>=1&&!this.enemyIn(h,x)&&!this.impass(h)&&this.figIn(h,x)+this.fig(u)<=this.STK);if(c3.length){const h=yield this.ask(x,'reinf',`Unidad sobrepasada: coloca ${this.uname(u)} en cualquier hex libre de las columnas ${u.o.cols[0]}-${u.o.cols[u.o.cols.length-1]} con Cobertura ≥1.`,c3.map(h=>({v:h,label:h,hex:h})),{unit:u.id});this.place(u,h);this.L(`${SIDENAME[x]}: ${this.uname(u)} (sobrepasada) entra en ${h}.`);continue;}}
    const spot=u.o&&u.o.anyEdge?anyE:u.at?ALLHEX.filter(h=>(h===u.at||adj(h,u.at))&&!this.impass(h)):null;const cand=(spot&&spot.length?spot.concat(hexes):hexes).filter(h=>this.figIn(h,x)+this.fig(u)<=this.STK);
    if(!cand.length){continue;}
    const h=yield this.ask(x,'reinf',`Refuerzo: coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''} en tu borde.`,cand.map(h=>({v:h,label:h,hex:h})),{unit:u.id});
@@ -2525,6 +2526,7 @@ Object.assign(Game.prototype,{
    else if(r.sum>ml){const n=r.sum-ml;this.L(`${esName(u.k)} debe retirarse ${n} hexágono(s).`,'brk');yield* this.retreat(u,n);}
    else this.L(`${esName(u.k)} aguanta (${r.sum} contra moral ${ml}).`);}},
  *retreat(u,n){for(let i=0;i<n;i++){if(u.loc!=='map')return;const s=u.side;const d0=this.edgeDist(u.hex,s);
+  {const FG=this.sc.ssr.fixedGun;if(FG&&FG.noDrop&&u.wpn&&this.wpns[u.wpn].k===FG.k){this.L(`${esName(u.k)} no puede abandonar ${u.hex} (${esName(FG.k)} fijo) y queda eliminado.`,'elim');this.eliminate(u);return;}}
   if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');this.eliminate(u);return;}
   const cand=NB[u.hex].filter(x=>this.edgeDist(x,s)<d0);
   const good=cand.filter(x=>!this.impass(x)&&!this.enemyIn(x,s)&&this.B.edge(u.hex,x)!=='Cliff');

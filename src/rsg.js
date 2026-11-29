@@ -24,7 +24,7 @@ const RSG_Q={
 function rsgAxisQ(natA,natL,y,r){let k;
  if(natA==='G'){k=y<=41?'6A_3941':y===42?'6A_42':y<=44?'6A_4344':'6A_45';}
  else if(natL==='S'){k=y<=40?'6B_3940':y<=44?'6B_4144':null;}
- else k=y<=43?'6B_3943NS':null;
+ else if(y===39)return 'E';else k=y<=43?'6B_3943NS':null;
  return k?RSG_Q[k][r]:null;}
 function rsgAlliedQ(nat,y,r){let k;
  if(nat==='U')k=y===43?'7A_43':y===44?'7A_44':y===45?'7A_45':null;
@@ -83,7 +83,9 @@ function rsgSupportOpts(nat,roll,year,ctx){
    res.push({k:rsgSupName(nat,n,fl),c});}
   return res;}
  const yr=year%100;return ((SUPPORT[nat]||{})[roll]||[]).filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).map(([k])=>({k,c:rsgCost(nat,k,roll)}));}
-function rsgItemOb(k){if(k.startsWith('Radio:'))return [[k,1]];const p=k.split('+');return p.map(x=>[x,1]);}
+function rsgItemOb(k,id){if(k.startsWith('Radio:'))return [[k,1]];const p=k.split('+');
+ // RS.7: el arma comprada con una unidad se asigna a ella; una unidad suelta no puede recibir armas de la OB
+ return p.map(x=>[x,1,p.length>1?{pair:id}:{noOb:1}]);}
 // construye el escenario a partir del descriptor
 function rsgBuild(d){
  const nat={A:d.natA||'G',L:d.natL},year=1900+d.year;const ob={A:[],L:[]},orders={},sur={},ini={},pv={},q={},disc={};
@@ -93,7 +95,8 @@ function rsgBuild(d){
   for(const k in o.u){if(k==='Leader')continue;const n=o.u[k][i];if(n>0)ob[s].push([rsgUnitName(nat[s],k),n]);}
   if(o.by){for(const k in o.by)for(const [a,b,arr] of o.by[k])if(d.year>=a&&d.year<=b&&arr[i]>0)ob[s].push([k,arr[i]]);}
   if(o.lm&&i===0){if(d.year<=43)ob[s].push(['Light Mortar',3]);else ob[s].push(['Medium Mortar',2]);}
-  for(const k of d.buys[s])for(const it of rsgItemOb(k))ob[s].push(it);}
+  d.buys[s].forEach((k,j)=>{for(const it of rsgItemOb(k,s+j))ob[s].push(it);});}
+ if(d.radio&&d.radioSide)ob[d.radioSide].push([d.radio,1]);
  let mines=null;
  const def=d.def,att=def?(def==='A'?'L':'A'):null;
  for(const id of d.forts){const f=RSG_FORT.find(x=>x.id===id);for(const [k,n] of f.ob)ob[def].push([k,n]);if(f.mine)mines=f.mine;}
@@ -134,15 +137,18 @@ function* rsgGen(rnd,cfg){
  for(const s of ['A','L']){const ob=RSG_OOB[nat[s]][d.ob[s].L],n=ob.u.Leader[d.ob[s].i];const mod=(d.q[s]==='E'?1:d.q[s]==='G'?-1:0)+(RSG_LMOD[nat[s]][yy]||0);
   while(d.leaders[s].length<n){const r=Math.min(7,d6()+mod),nm=RSG_LEADERS[nat[s]][Math.max(0,r)];if(!d.leaders[s].includes(nm))d.leaders[s].push(nm);}
   L.push(`EA6. Líderes ${s==='A'?'del Eje':'aliados'}: ${d.leaders[s].join(', ')}.`);}
- // EA7 refuerzos
- const buy=function*(s){const r=d2(),op=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L});L.push(`EA7. ${s==='A'?'El Eje tira':'Los Aliados tiran'} en su tabla de refuerzos: ${r}.`);if(!op.length)return;
-  const a=yield {side:s,kind:'rsgBuy',msg:`EA7. Tirada ${r} en tu tabla de refuerzos: puedes comprar una ficha (su coste en PV se resta de tu ventaja).`,opts:[{v:'no',label:'No comprar'}].concat(op.map(x=>({v:x.k,label:`${x.k.replace('+',' con ')} — ${x.c} PV`})))};
-  if(a==='no')return;const it=op.find(x=>x.k===a);d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`EA7. Compra ${a} por ${it.c} PV. PV: ${m}.`);};
+ // RS.7 (Playbook 20.º aniversario): tirada en la tabla de apoyo; se compran una o más unidades que no sean radios, disponibles en el año
+ const buy=function*(s){const r=d2();let op=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L}).filter(x=>!x.k.startsWith('Radio:'));L.push(`RS.7. ${s==='A'?'El Eje tira':'Los Aliados tiran'} en su tabla de apoyo: ${r}.`);if(!op.length)return;
+  let n=0;while(op.length){const a=yield {side:s,kind:'rsgBuy',msg:`RS.7. Tirada ${r} en tu tabla de apoyo: debes comprar una o más unidades (su coste en PV se resta de tu ventaja).${n?' Ya compradas: '+n+'.':''}`,opts:(n?[{v:'no',label:'Terminar'}]:[]).concat(op.map(x=>({v:x.k,label:`${x.k.replace('+',' con ')} — ${x.c} PV`})))};
+   if(a==='no')break;const it=op.find(x=>x.k===a);op=op.filter(x=>x!==it);n++;d.buys[s].push(a);m+=s==='A'?-it.c:it.c;L.push(`RS.7. Compra ${a} por ${it.c} PV. PV: ${m}.`);}};
  if(m!==0){const first=m>0?'A':'L';yield* buy(first);if(first==='A'?m<0:m>0)yield* buy(first==='A'?'L':'A');}
  // EA8–EA9
  d.vp=m;const def=m>0?'A':m<0?'L':null;d.def=def;
  if(def){let x=Math.abs(m),opts;for(;;){opts=rsgFortOpts(x,d.forts);if(!opts.length)break;
   const a=yield {side:def,kind:'rsgFort',msg:`EA9. Defensor: puedes gastar hasta ${x} PV en fortificaciones.`,opts:[{v:'no',label:'Terminar'}].concat(opts.map(f=>({v:f.id,label:`${f.n} — ${f.c} PV`})))};
   if(a==='no')break;const f=RSG_FORT.find(z=>z.id===a);d.forts.push(a);x-=f.c;d.vp+=def==='A'?-f.c:f.c;}}
+ // RS.11.1: el atacante tira en su tabla de apoyo y debe comprar una radio disponible del año
+ if(def){const s=def==='A'?'L':'A';const r=d2();const ro=rsgSupportOpts(nat[s],r,1900+yy,{chit:d.ob[s].L}).filter(x=>x.k.startsWith('Radio:'));L.push(`RS.11.1. El atacante tira en su tabla de apoyo: ${r}.`);
+  if(ro.length){const a=yield {side:s,kind:'rsgBuy',msg:`RS.11.1. Tirada ${r}: debes comprar una radio.`,opts:ro.map(x=>({v:x.k,label:`${x.k} — ${x.c} PV`}))};const it=ro.find(x=>x.k===a)||ro[0];d.radio=it.k;d.radioSide=s;d.vp+=def==='A'?it.c:-it.c;L.push(`RS.11.1. Compra ${it.k} por ${it.c} PV. PV: ${d.vp}.`);}}
  L.push(`EA8. ${def?(def==='A'?'El Eje es el defensor':'Los Aliados son el defensor'):'Ambos bandos en reconocimiento'}; PV iniciales ${d.vp}.`);
  d.tie=rnd()<0.5?'A':'L';d.log=L;return d;}

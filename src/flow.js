@@ -245,8 +245,8 @@ Object.assign(Game.prototype,{
    const h=yield this.ask(s,'deploy',`Despliegue (${SIDENAME[s]}): coloca ${this.uname(u)}.`,hs.map(h=>({v:h,label:h,hex:h})),{unit:u.id,deploy:true});
    if(h==='auto'){continue;}this.place(u,h);if(u.o.sherman)this.shermanHex=h;}
   for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];
-   let cand=this.onMap(s).filter(u=>!u.wpn);if(w.o.to)cand=cand.filter(u=>u.k.endsWith(w.o.to))||cand;if(w.o.sherman)cand=cand.filter(u=>u.hex===this.shermanHex);
-   if(w.o.to&&!cand.length)cand=this.onMap(s).filter(u=>!u.wpn);
+   let cand=this.onMap(s).filter(u=>!u.wpn&&(w.o.pair?(u.o&&u.o.pair===w.o.pair):!(u.o&&(u.o.pair||u.o.noOb))));if(w.o.to)cand=cand.filter(u=>u.k.endsWith(w.o.to))||cand;if(w.o.sherman)cand=cand.filter(u=>u.hex===this.shermanHex);
+   if(w.o.to&&!cand.length)cand=this.onMap(s).filter(u=>!u.wpn&&!(u.o&&(u.o.pair||u.o.noOb)));
    if(w.o.hex){const c3=cand.filter(u=>u.hex===w.o.hex);if(c3.length)cand=c3;}
    if(this.sc.ssr.mudGun===w.k&&this.sc.ssr.mudDeploy){const c2=cand.filter(u=>this.sc.ssr.mudDeploy.includes(u.hex));if(c2.length)cand=c2;}
    if(!cand.length){this.L(`Nadie puede llevar ${esName(w.k)}.`);continue;}

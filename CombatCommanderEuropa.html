@@ -352,7 +352,7 @@ html.emb{--gtop:48px}
 #hexinfo{max-height:62%;overflow:auto}
 #hexinfo .ustat.selable{background:rgba(242,207,107,.08);border-radius:10px;padding:6px}
 #hexinfo .ustat .pickb{flex:none;min-width:84px;min-height:48px;margin-left:auto}
-</style></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><script>if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("message",function(e){var d=e.data||{};if(!d.offline)return;var b=document.getElementById("offBadge");if(!b){b=document.createElement("div");b.id="offBadge";b.style.cssText="position:fixed;left:8px;bottom:8px;z-index:99999;background:#241d12;color:#f1e6cf;border:1px solid #d9a93f;border-radius:8px;padding:4px 8px;font:12px sans-serif;pointer-events:none";document.body.appendChild(b)}b.textContent=d.offline==="ready"?"✔ Listo para jugar sin conexión":"Descargando para uso sin conexión… "+d.done+"/"+d.total;if(d.offline==="ready")setTimeout(function(){b.remove()},6000)});navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){})}</script></head><body>
 <div id="start"><div id="nojs" style="max-width:640px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#ece8dc">
 <h1 style="font-family:Georgia,serif">Combat Commander: Europa</h1>
 <p><b>Si estás leyendo esto, el juego no se ha iniciado.</b> Normalmente es porque el archivo se está viendo en una <i>vista previa</i> (la de la app de Claude, la de Archivos del iPhone o la del gestor de descargas), que no ejecuta JavaScript.</p>

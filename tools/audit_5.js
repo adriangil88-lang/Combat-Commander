@@ -1,4 +1,5 @@
 // Auditoría independiente 5: reglamento líneas 2830–3399 (A35.1–A35.5, A36–A41, E42–E66).
+const RUNG=it=>{let d=it.next();while(!d.done)d=it.next('ok');};
 // Uso: node tools/audit_5.js   -> imprime "FALLA id — mensaje" por cada prueba que falla y un resumen.
 // Escribe además /home/claude/out/audit_5.json con el informe regla por regla.
 const C=require('./harness.js');
@@ -230,7 +231,7 @@ T('a40.dos-hexes-una-tirada',()=>{const s=spraySetup();ok(NB['F7'].includes('G7'
  eq(logs(s.g).filter(t=>/^Ataque:/.test(t)).length,1,'una sola tirada de ataque');eq(defLog(s.g).length,2,'dos defensas');
  const tots=defLog(s.g).map(t=>/contra (\d+)/.exec(t)[1]);eq(tots[0],tots[1],'mismo total de ataque');});
 T('a40.segundo-hex-no-adyacente',()=>{const s=spraySetup({second:'H8'});const r=sprayRun(s);ok(!r.opts||!r.opts.some(v=>/@/.test(v)),'H8 no es adyacente a F7: '+JSON.stringify(r.opts));});
-T('a40.segundo-hex-sin-enemigo',()=>{const s=spraySetup({pre:(g,a,e1,e2)=>{g.eliminate(e2);}});const r=sprayRun(s);ok(!r.opts||!r.opts.some(v=>/@/.test(v)));});
+T('a40.segundo-hex-sin-enemigo',()=>{const s=spraySetup({pre:(g,a,e1,e2)=>{RUNG(g.eliminate(e2));}});const r=sprayRun(s);ok(!r.opts||!r.opts.some(v=>/@/.test(v)));});
 T('a40.alcance-de-todas-las-piezas',()=>{ // a: Fusileros (alcance 5), b: Conscriptos (alcance 3, R recuadrado); el 2º hex queda a 4 de b
  const g=G(1);const a=sq(g,'A','F5');const b=sq(g,'A','F6','Conscript Squad');let T0=null,N0=null;
  for(const t of ALLHEX)for(const n of NB[t]){if(C.hexDist('F6',t)<=3&&C.hexDist('F6',n)===4&&C.hexDist('F5',n)<=5&&C.hexDist('F5',t)<=5&&t!=='F5'&&t!=='F6'&&n!=='F5'&&n!=='F6'){T0=t;N0=n;break;}if(T0)break;}
@@ -320,16 +321,16 @@ T('e44.1.moral-en-defensa',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;e
 T('e44.1.alcance-real',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;const r=CAT[a.k].r;const far=ALLHEX.find(h=>C.hexDist('F5',h)===r+1);sq(g,'L',far);ok(g.canHit({u:a.id,w:null},far),'alcance +1');});
 T('e44.1.pf-real-en-ataque',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;sq(g,'L','F7');eq(g.groupFP([{u:a.id,w:null}],['F7']).fp,CAT[a.k].fp+1);});
 T('e44.1.permanece-hasta-eliminada',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;a.broken=true;ok(a.vet);run(g,g.breakUnit(a));eq(a.loc,'cas');ok(!a.vet,'se retira al eliminarla');});
-T('e44.1.sale-del-mapa',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;g.exitUnit(a,5);ok(!a.vet,'el marcador se pierde al salir del mapa');});
+T('e44.1.sale-del-mapa',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;RUNG(g.exitUnit(a,5));ok(!a.vet,'el marcador se pierde al salir del mapa');});
 T('e44.1.desdoblar-solo-un-equipo',()=>{const g=G(1);const a=sq(g,'A','F5');a.vet=true;ev(g,'A','deploy',[],d=>d.kind==='evUnit'?a.id:undefined);const t=g.at('F5','A');eq(t.length,2);eq(t.filter(x=>x.vet).length,1);});
 
 // =====================================================================
 // E45 Battlefield Integrity, E49 Command & Control
 // =====================================================================
-T('e45.cuenta-enemigos-en-pista',()=>{const g=G(1);for(let i=0;i<3;i++)g.eliminate(sq(g,'L','F'+(2+i)));g.eliminate(sq(g,'A','H5'));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,3,'solo cuentan las enemigas');});
-T('e45.lider-cuenta-como-unidad',()=>{const g=G(1);g.eliminate(LD(g,'L','F2',2));g.eliminate(sq(g,'L','F3'));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,2,'unidades, no PV');});
-T('e45.heroe-no-esta-en-pista',()=>{const g=G(1);g.eliminate(HERO(g,'L','F2'));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,0);});
-T('e45.para-aliados-signo',()=>{const g=G(1);for(let i=0;i<2;i++)g.eliminate(sq(g,'A','F'+(2+i)));const v0=g.vp();ev(g,'L','integrity');eq(v0-g.vp(),2,'Aliados ganan 2');});
+T('e45.cuenta-enemigos-en-pista',()=>{const g=G(1);for(let i=0;i<3;i++)RUNG(g.eliminate(sq(g,'L','F'+(2+i))));RUNG(g.eliminate(sq(g,'A','H5')));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,3,'solo cuentan las enemigas');});
+T('e45.lider-cuenta-como-unidad',()=>{const g=G(1);RUNG(g.eliminate(LD(g,'L','F2',2)));RUNG(g.eliminate(sq(g,'L','F3')));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,2,'unidades, no PV');});
+T('e45.heroe-no-esta-en-pista',()=>{const g=G(1);RUNG(g.eliminate(HERO(g,'L','F2')));const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,0);});
+T('e45.para-aliados-signo',()=>{const g=G(1);for(let i=0;i<2;i++)RUNG(g.eliminate(sq(g,'A','F'+(2+i))));const v0=g.vp();ev(g,'L','integrity');eq(v0-g.vp(),2,'Aliados ganan 2');});
 T('e49.cuenta-objetivos-controlados',()=>{const g=G(1);setT(g,'F5',{obj:1});setT(g,'F7',{obj:2});setT(g,'H5',{obj:3});g.B.objHex={1:'F5',2:'F7',3:'H5'};sq(g,'A','F5');sq(g,'A','F7');sq(g,'L','H5');g.updateControl();const v0=g.vp();ev(g,'A','c and c');eq(g.vp()-v0,2);});
 T('e49.cero-si-ninguno',()=>{const g=G(1);const v0=g.vp();ev(g,'A','c and c');eq(g.vp()-v0,0);});
 
@@ -399,7 +400,7 @@ T('e52.marcadores-solo-un-equipo',()=>{const g=G(1);const a=sq(g,'A','F5');a.sup
 T('e52.misma-activacion',()=>{for(const act of [true,false]){const g=G(1);const a=sq(g,'A','F5');a.act=act;ev(g,'A','deploy',[],d=>d.kind==='evUnit'?a.id:undefined);ok(g.at('F5','A').every(x=>!!x.act===act),'act='+act);}});
 T('e52.decide-el-jugador-activo',()=>{const g=G(1);g.active='L';const a=sq(g,'A','F5');const l=sq(g,'L','F8');let who=null;let opts=null;ev(g,'A','deploy',[],d=>{if(d.kind==='evUnit'){who=d.side;opts=d.opts.map(o=>o.unit).filter(Boolean);return a.id;}});eq(who,'A','errata oficial E52.1: elige el jugador receptor (A)');ok(!opts.includes(l.id));eq(g.at('F5','A').length,2);});
 T('e52.puede-no-hacerlo',()=>{const g=G(1);const a=sq(g,'A','F5');ev(g,'A','deploy',[],d=>d.kind==='evUnit'?'no':undefined);eq(a.loc,'map');});
-T('e52.solo-escuadras',()=>{const g=G(1);const t=U(g,'Weapon Team','A','F9');const l=LD(g,'A','F8',1);g.eliminate(g.at('N10','A')[0],true);let opts=null;ev(g,'A','deploy',[],d=>{if(d.kind==='evUnit')opts=d.opts.map(o=>o.unit).filter(Boolean);});ok(!opts||opts.length===0,'no hay escuadras');});
+T('e52.solo-escuadras',()=>{const g=G(1);const t=U(g,'Weapon Team','A','F9');const l=LD(g,'A','F8',1);RUNG(g.eliminate(g.at('N10','A')[0],true));let opts=null;ev(g,'A','deploy',[],d=>{if(d.kind==='evUnit')opts=d.opts.map(o=>o.unit).filter(Boolean);});ok(!opts||opts.length===0,'no hay escuadras');});
 T('e52.resultados-pendientes-afectan-a-ambos',()=>{ // el evento sale durante la tirada de defensa de la propia escuadra (jugador activo): lo pendiente debe afectar a los dos equipos
  const g=G(1);g.active='A';sq(g,'L','F3');const a=sq(g,'A','F5');const trE=cardWith('G',c=>c.tr==='e'&&c.w+c.c<=5)||cardWith('G',c=>c.tr==='e');const e=evCard('G','deploy');seq(g,'A',[trE,e]);
  run(g,g.defend('A',['F5'],40,{}),d=>{if(d.kind==='evUnit')return a.id;});const t=g.at('F5','A');eq(t.length,2,'dos equipos');ok(t.every(x=>x.broken),'el resultado pendiente (rota) debe afectar a ambos equipos por igual: rotos='+t.map(x=>x.broken));});
@@ -439,8 +440,8 @@ T('e58.coloca-en-hex-propio-y-recupera',()=>{const g=G(1);const u=sq(g,'A','F5')
 T('e58.no-si-ya-en-mapa',()=>{const g=G(1);HERO(g,'A','F6');let asked=false;ev(g,'A','hero',[],d=>{asked=true;});eq(asked,false);eq(Object.values(g.units).filter(x=>CAT[x.k].kind==='hero'&&x.side==='A').length,1);});
 T('e58.solo-hex-con-unidades-propias',()=>{const g=G(1);let opts=null;ev(g,'A','hero',[],d=>{if(d.kind==='evHex'){opts=d.opts.map(o=>o.v);return d.opts[0].v;}});ok(opts&&opts.every(h=>g.at(h,'A').length>0));});
 T('e58.rally-solo-en-hex-de-colocacion',()=>{const g=G(1);const u=sq(g,'A','F5');const v=sq(g,'A','F6');v.broken=true;ev(g,'A','hero',[],d=>d.kind==='evHex'?'F5':undefined);ok(v.broken,'una unidad rota de otro hex no se recupera');});
-T('e58.1.eliminado-vuelve-al-montón-sin-pv',()=>{const g=G(1);const h=HERO(g,'A','F5');const v0=g.vp();g.eliminate(h);eq(h.loc,'pool');eq(g.vp(),v0,'el rival no gana PV');eq(g.P.A.cas.length,0,'no va a la pista de bajas');});
-T('e58.1.salir-del-mapa-sin-pv',()=>{const g=G(1);const h=HERO(g,'A','F5');const v0=g.vp();g.exitUnit(h,5);eq(g.vp(),v0,'sin PV de salida');eq(h.loc,'pool','de vuelta al montón');});
+T('e58.1.eliminado-vuelve-al-montón-sin-pv',()=>{const g=G(1);const h=HERO(g,'A','F5');const v0=g.vp();RUNG(g.eliminate(h));eq(h.loc,'pool');eq(g.vp(),v0,'el rival no gana PV');eq(g.P.A.cas.length,0,'no va a la pista de bajas');});
+T('e58.1.salir-del-mapa-sin-pv',()=>{const g=G(1);const h=HERO(g,'A','F5');const v0=g.vp();RUNG(g.exitUnit(h,5));eq(g.vp(),v0,'sin PV de salida');eq(h.loc,'pool','de vuelta al montón');});
 T('e58.1.activable-varias-veces',()=>{const g=G(1);const h=HERO(g,'A','F5');let n=0;for(let i=0;i<3;i++){const r=run(g,g.activate('A','move',u=>u.id===h.id,'x'),d=>{if(d.kind==='activate'){n++;return h.id;}if(d.kind==='activateSub')return [];});}eq(n,3,'activado 3 veces en el mismo turno');});
 T('e58.1.heroe-ya-activado-puede-hacer-fuego-de-oportunidad',()=>{ // activado otra vez en el mismo turno (Op Fire = activación como una Orden de Fuego)
  const g=G(1);const h=HERO(g,'A',"F5");h.act=true;const opSet=new Set();let offered=false;

@@ -1,4 +1,5 @@
 // AUDITORÍA INDEPENDIENTE N=2: reglas 7 (victoria), 8 (apilamiento), 9 (iniciativa), 10 (LOS), 11 (armas), 12 (radios), 13 (supresión)
+const RUNG=it=>{let d=it.next();while(!d.done)d=it.next('ok');};
 // Rango rules.txt 1054–1698. Uso: node tools/audit_2.js   (escribe /home/claude/out/audit_2.json)
 const C=require('./harness.js');
 const fs=require('fs');
@@ -49,10 +50,10 @@ const vpDelta=(g,f)=>{const v0=g.vp();f();return g.vp()-v0;};
 // =====================================================================
 const unitKeys=Object.entries(CAT).filter(([k,v])=>['squad','team','leader','hero'].includes(v.kind));
 T('r71.valores',()=>{for(const [k,v] of unitKeys)if(!v.tank)for(const victim of ['A','L']){const g=G();const u=g.newUnit(k,victim);g.place(u,'F5');
-  const exp=v.kind==='squad'?2:v.kind==='team'?1:v.kind==='hero'?0:1+v.cmd;const d=vpDelta(g,()=>g.eliminate(u));eq(Math.abs(d),exp,k);eq(d>0,victim==='L'&&exp>0?true:victim==='A'&&exp>0?false:d>0,'signo de '+k);}});
-T('r71.lider-roto',()=>{for(const cmd of [1,2,3]){let g;try{g=G();LD(g,'L','F9',cmd);}catch(e){continue;}const u=LD(g,'L','F5',cmd);u.broken=true;eq(vpDelta(g,()=>g.eliminate(u)),1+cmd,'líder roto cmd '+cmd);}});
-T('r71.heroe-cero',()=>{const g=G();const u=HERO(g,'A','F5');eq(vpDelta(g,()=>g.eliminate(u)),0);ok(!g.P.A.cas.includes(u.id),'el héroe no va a la pista de bajas');});
-T('r71.pista-bajas',()=>{const g=G();const u=sq(g,'L','F5');g.eliminate(u);ok(g.P.L.cas.includes(u.id));eq(u.loc,'cas');});
+  const exp=v.kind==='squad'?2:v.kind==='team'?1:v.kind==='hero'?0:1+v.cmd;const d=vpDelta(g,()=>RUNG(g.eliminate(u)));eq(Math.abs(d),exp,k);eq(d>0,victim==='L'&&exp>0?true:victim==='A'&&exp>0?false:d>0,'signo de '+k);}});
+T('r71.lider-roto',()=>{for(const cmd of [1,2,3]){let g;try{g=G();LD(g,'L','F9',cmd);}catch(e){continue;}const u=LD(g,'L','F5',cmd);u.broken=true;eq(vpDelta(g,()=>RUNG(g.eliminate(u))),1+cmd,'líder roto cmd '+cmd);}});
+T('r71.heroe-cero',()=>{const g=G();const u=HERO(g,'A','F5');eq(vpDelta(g,()=>RUNG(g.eliminate(u))),0);ok(!g.P.A.cas.includes(u.id),'el héroe no va a la pista de bajas');});
+T('r71.pista-bajas',()=>{const g=G();const u=sq(g,'L','F5');RUNG(g.eliminate(u));ok(g.P.L.cas.includes(u.id));eq(u.loc,'cas');});
 T('r71.via-defensa',()=>{const g=G();sq(g,'A','F5');const d=sq(g,'L','F6');d.broken=true;dice(g,'L',[3]);eq(vpDelta(g,()=>run(g,g.defend('L',['F6'],40,{}))),2);});
 T('r71.via-accion-mele',()=>{const g=G();sq(g,'A','F5');const l=sq(g,'L','F5');dice(g,'L',[3]);dice(g,'A',[11]);eq(vpDelta(g,()=>run(g,g.melee('F5'))),2);ok(l.loc==='cas');});
 T('r71.via-evento-kia',()=>{const g=G();const u=sq(g,'L','F5');u.broken=true;eq(vpDelta(g,()=>ev(g,'A','kia',[],d=>d.kind==='evUnit'?u.id:undefined)),2);});
@@ -60,7 +61,7 @@ T('r71.via-evento-pow',()=>{const g=G();const u=sq(g,'A','F5');u.broken=true;sq(
 T('r71.via-apilamiento',()=>{const g=G();sq(g,'L','F5');sq(g,'L','F5');eq(vpDelta(g,()=>run(g,g.stacking(),d=>d.kind==='overDeploy'?'no':undefined)),2);});
 T('r71.via-retirada-borde-propio',()=>{const g=G();const u=sq(g,'L','F1');eq(vpDelta(g,()=>run(g,g.retreat(u,1))),2);});
 // chits de PV doble
-T('r71.x-doble-ambos',()=>{for(const victim of ['A','L']){const g=G();g.chits.open=['X'];const u=sq(g,victim,'F5');const d=vpDelta(g,()=>g.eliminate(u));eq(Math.abs(d),4,'víctima '+victim);}});
+T('r71.x-doble-ambos',()=>{for(const victim of ['A','L']){const g=G();g.chits.open=['X'];const u=sq(g,victim,'F5');const d=vpDelta(g,()=>RUNG(g.eliminate(u)));eq(Math.abs(d),4,'víctima '+victim);}});
 T('r71.x-no-doble-salida',()=>{const g=G();g.chits.open=['X'];const u=sq(g,'A','F1');eq(vpDelta(g,()=>run(g,g.exitUnitG(u),d=>d.kind==='exitSlot'?5:undefined)),2);});
 
 // =====================================================================
@@ -98,7 +99,7 @@ T('r72.vuelve-como-refuerzo-con-arma',()=>{const g=G();g.shuffle=a=>a;g.sd=12;g.
  run(g,g.timeAdvance('A','prueba'));eq(u.loc,'map','reaparece');ok(g.onEdge(u.hex,'A'),'en su borde');eq(u.wpn,w.id,'con su arma');});
 T('r72.heroe-contramezcla',()=>{const g=G();const u=HERO(g,'A','F1');eq(vpDelta(g,()=>run(g,g.exitUnitG(u),d=>d.kind==='exitSlot'?5:undefined)),0);ok(!g.P.A.cas.includes(u.id));});
 T('r72.w-doble',()=>{for(const side of ['A','L']){const g=G();g.chits.open=['W'];const u=sq(g,side,side==='A'?'F1':'F10');const d=vpDelta(g,()=>run(g,g.exitUnitG(u),dd=>dd.kind==='exitSlot'?5:undefined));eq(Math.abs(d),4,'lado '+side);}});
-T('r72.w-no-doble-elim',()=>{const g=G();g.chits.open=['W'];const u=sq(g,'L','F5');eq(Math.abs(vpDelta(g,()=>g.eliminate(u))),2);});
+T('r72.w-no-doble-elim',()=>{const g=G();g.chits.open=['W'];const u=sq(g,'L','F5');eq(Math.abs(vpDelta(g,()=>RUNG(g.eliminate(u)))),2);});
 // 7.2.2 involuntaria
 T('r722.retirada-borde-propio',()=>{for(const side of ['A','L']){const g=G();const h=side==='A'?'F10':'F1';const u=sq(g,side,h);u.vet=true;u.sup=true;const w=W(g,'LMG',u);w.broken=true;
   const d=vpDelta(g,()=>run(g,g.retreat(u,1)));eq(Math.abs(d),2,'PV al rival');ok(g.P[side].cas.includes(u.id),'en la pista de bajas');eq(u.loc,'cas');ok(!u.vet&&!u.sup,'pierde marcadores');
@@ -228,7 +229,7 @@ T('r91.modo-inteligente-tiradas-sin-heuristica',()=>{// modo "cuando te perjudic
  const g=G(1,{askInit:true,initAlways:[]});g.init='A';dice(g,'A',[3]);let asked=0;run(g,g.supportItem('A','reinforcements'),d=>{if(d.kind==='init'){asked++;return 'no';}});eq(asked,0);});
 T('r92.empate-muerte-subita',()=>{for(const init of ['A','L']){const g=G();g.shuffle=a=>a;g.sd=3;g.time=3;g.init=init;g.vpx=0;dice(g,'A',[3]);const e=gameOverOf(()=>run(g,g.timeAdvance('A','prueba')));ok(e,'termina');eq(e.winner,init,'gana quien tiene la iniciativa');}});
 T('r92.empate-fin-marcador',()=>{for(const init of ['A','L']){const g=G();g.shuffle=a=>a;g.sd=12;g.time=12;g.init=init;g.vpx=0;const e=gameOverOf(()=>run(g,g.timeAdvance('A','prueba')));ok(e);eq(e.winner,init);}});
-T('r92.empate-rendicion-simultanea',()=>{for(const init of ['A','L']){const g=G();g.init=init;g.P.A.surr=1;g.P.L.surr=1;g.P.L.cas=['x'];const u=sq(g,'A','F5');const e=gameOverOf(()=>g.eliminate(u));ok(e);eq(e.winner,init);}});
+T('r92.empate-rendicion-simultanea',()=>{for(const init of ['A','L']){const g=G();g.init=init;g.P.A.surr=1;g.P.L.surr=1;g.P.L.cas=['x'];const u=sq(g,'A','F5');const e=gameOverOf(()=>RUNG(g.eliminate(u)));ok(e);eq(e.winner,init);}});
 T('r92.no-empate-gana-vp',()=>{const g=G();g.init='L';g.vpx=1;const e=gameOverOf(()=>g.endByVP('p'));eq(e.winner,'A');const g2=G();g2.init='A';g2.vpx=-1;eq(gameOverOf(()=>g2.endByVP('p')).winner,'L');});
 T('r92.empate-con-secretos-netos-cero',()=>{const g=G();g.init='L';g.objCtl={3:'A',4:'L'};g.P.A.secret=['C'];g.P.L.secret=['D'];g.vpx=0;eq(gameOverOf(()=>g.endByVP('p')).winner,'L');});
 
@@ -347,7 +348,7 @@ T('r113.transferir-sin-pm-no',()=>{const g=G();const x=sq(g,'A','F5'),y=sq(g,'A'
  // consumimos todo el movimiento: 4 PM en terreno abierto hacia arriba, luego en la última casilla buscamos 'tr'
  const mv=g.st(x).mv;x.hex='F'+(mv+1);y.hex='F'+(mv+1);run(g,g.orderMove('A'),d=>{const p=pick(x)(d);if(p!==undefined)return p;if(d.kind==='moveStep'){if(d.left<1){offered=d.opts.some(o=>String(o.v).startsWith('tr:'));return 'stop';}const up='F'+(+g.units[d.group[0]].hex.slice(1)-1);const o=d.opts.find(o=>o.v===up);return o?o.v:'stop';}});eq(offered,false);});
 T('r113.eliminar-voluntaria',()=>{const src=['flow','events','game','ui','ui2'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n');ok(/eliminar (el )?arma|descartar arma|drop weapon|dropW/i.test(src),'no hay acción para eliminar voluntariamente un arma');});
-T('r113.eliminada-unidad-arma-baja',()=>{const g=G();const u=sq(g,'L','F5');const w=W(g,'LMG',u);w.broken=true;g.eliminate(u);ok(g.P.L.casW.includes(w.id));ok(!w.broken);eq(w.loc,'cas');eq(u.wpn,null);});
+T('r113.eliminada-unidad-arma-baja',()=>{const g=G();const u=sq(g,'L','F5');const w=W(g,'LMG',u);w.broken=true;RUNG(g.eliminate(u));ok(g.P.L.casW.includes(w.id));ok(!w.broken);eq(w.loc,'cas');eq(u.wpn,null);});
 T('r113.sale-con-arma',()=>{const g=G();const u=sq(g,'A','F1');const w=W(g,'LMG',u);w.broken=true;run(g,g.exitUnitG(u),d=>d.kind==='exitSlot'?5:undefined);eq(u.wpn,w.id);ok(!w.broken);});
 T('r113.desdoblar-arma-a-un-equipo',()=>{const g=G();const u=sq(g,'A','F5');const w=W(g,'LMG',u);g.deploySquad(u);const ts=g.at('F5','A').filter(x=>CAT[x.k].kind==='team');eq(ts.length,2);eq(ts.filter(t=>t.wpn===w.id).length,1,'solo a uno');eq(w.unit,ts.find(t=>t.wpn===w.id).id);});
 T('r114.rompe-y-elimina',()=>{const g=G();const u=sq(g,'A','F5');const w=W(g,'LMG',u);g.breakWpn(w);ok(w.broken);g.breakWpn(w);eq(w.loc,'cas');ok(g.P.A.casW.includes(w.id));eq(u.wpn,null);});
@@ -407,7 +408,7 @@ T('r132.suprimida-puede-disparar-propio',()=>{const g=G();const s=sq(g,'A','F5')
 T('r133.recuperar-quita-todas-las-propias',()=>{const g=G();const a=sq(g,'A','F5'),b=sq(g,'A','F8'),e=sq(g,'L','F9');a.sup=b.sup=e.sup=true;run(g,g.orderRecover('A'));ok(!a.sup&&!b.sup,'propias fuera');ok(e.sup,'las del rival no');});
 T('r133.recuperar-antes-de-reagrupar',()=>{const g=G();const u=sq(g,'A','F5');u.broken=true;const ml=g.morale(u);u.sup=true;dice(g,'A',[ml]);run(g,g.orderRecover('A'));ok(u.broken&&u.sup,'el empate (con la moral sin supresión) vuelve a suprimir tras haberla quitado');
  const g2=G();const v=sq(g2,'A','F5');v.broken=true;const ml2=g2.morale(v);v.sup=true;dice(g2,'A',[Math.max(2,ml2-1)]);run(g2,g2.orderRecover('A'));ok(!v.broken&&!v.sup,'reagrupada y sin supresión');});
-T('r133.elimina-quita',()=>{const g=G();const u=sq(g,'L','F5');u.sup=true;g.eliminate(u);ok(!u.sup);});
+T('r133.elimina-quita',()=>{const g=G();const u=sq(g,'L','F5');u.sup=true;RUNG(g.eliminate(u));ok(!u.sup);});
 T('r133.salida-quita',()=>{const g=G();const u=sq(g,'A','F1');u.sup=true;run(g,g.exitUnitG(u),d=>d.kind==='exitSlot'?5:undefined);ok(!u.sup);});
 T('r133.no-se-quita-por-otras-vias',()=>{const g=G();const u=sq(g,'A','F5');u.sup=true;u.broken=true;g.rally(u);ok(u.sup,'rally no la quita');g.shuffle=a=>a;g.sd=12;g.time=3;run(g,g.timeAdvance('A','x'));ok(u.sup,'avance del tiempo no la quita');
  run(g,g.turn('A'),d=>d.kind==='main'?'pass':undefined);ok(u.sup,'fin de turno no la quita');

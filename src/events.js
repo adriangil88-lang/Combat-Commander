@@ -30,7 +30,7 @@ Object.assign(Game.prototype,{
    const bl=ALLHEX.filter(h=>this.hm[h].blaze);for(const h of bl){const n=dirNeighbor(h,cd.dir);if(n&&!this.isWater(n))yield* this.putBlaze(n);}return;}
   case 'c and c':this.addVP(s,[1,2,3,4,5].filter(n=>this.objCtl[n]===s).length,'mando y control');return;
   case 'commissar':{const c=this.onMap(s).filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Comisario: elige una unidad dañada.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));
-   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');this.eliminate(u);}else this.rally(u);return;}
+   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');yield* this.eliminate(u);}else this.rally(u);return;}
   case 'cower':{const ls=this.onMap(s).filter(u=>CAT[u.k].kind==='leader'||CAT[u.k].kind==='hero');for(const u of this.onMap(s))if(CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&!u.sup&&!ls.some(l=>this.inRadius(l,u)))this.suppress(u,'acobardarse');return;}
   case 'deploy':{const who=s;/* E52.1 errata oficial: el jugador receptor */const c=this.onMap(who).filter(u=>CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&u.side!==this.pS);if(!c.length)return;
    const v=yield this.ask(who,'evUnit','Desdoblar: puedes dividir un pelotón en dos dotaciones.',[{v:'no',label:'No'}].concat(c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex}))));if(v==='no')return;
@@ -58,7 +58,7 @@ Object.assign(Game.prototype,{
    const v=yield this.ask(s,'interrog','Interrogatorio: elige una carta de la mano rival para que la descarte.',[{v:'no',label:'Ninguna'}].concat(H.map(c=>({v:c,card:c,label:this.cardName(c)}))),{revealHand:o});
    if(v!=='no'){this.playCard(o,v);this.L(`${SIDENAME[o]} descarta ${this.cardName(v)}.`);}return;}
   case 'kia':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Muerto en combate: elimina una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));
-   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');this.eliminate(this.units[v]);return;}
+   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');yield* this.eliminate(this.units[v]);return;}
   case 'medic':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','¡Médico!: recupera una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));this.rally(this.units[v]);return;}
   case 'malfunction':{const h=yield* this.randomHex(s);const ws=Object.values(this.wpns).filter(w=>w.loc==='unit'&&!w.broken&&this.units[w.unit]&&this.units[w.unit].loc==='map');if(!ws.length)return;
    let c=this.closest(h,ws,w=>this.units[w.unit].hex);let w=c[0];if(c.length>1){const v=yield this.ask(s,'evWpn','Avería: elige el arma afectada (empate en distancia).',c.map(x=>({v:x.id,label:`${esName(x.k)} (${SIDENAME[x.side]}) en ${this.units[x.unit].hex}`,hex:this.units[x.unit].hex})));w=this.wpns[v];}
@@ -69,7 +69,7 @@ Object.assign(Game.prototype,{
   case 'mission objective':{const c=this.drawChit();if(!c)return;if(OBJCHITS[c].open){this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');}else{P.secret.push(c);this.L(`${SIDENAME[s]} roba un objetivo secreto.`,'obj');}return;}
   case 'strategic objective':{const c=this.drawChit();if(!c)return;this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');return;}
   case 'pow':{const c=this.onMap(s).filter(u=>u.broken&&this.onMap(o).some(e=>e.hex===u.hex||adj(e.hex,u.hex)));if(!c.length)return;
-   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';this.eliminate(this.units[v]);this.elimCause=null;return;}
+   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';yield* this.eliminate(this.units[v]);this.elimCause=null;return;}
   case 'recon':{const sec=this.P[o].secret;if(!sec.length)return;let c=sec[0];if(sec.length>1)c=yield this.ask(o,'recon','Reconocimiento: revela uno de tus objetivos secretos.',sec.map(x=>({v:x,label:'Objetivo '+x})));
    sec.splice(sec.indexOf(c),1);this.chits.open.push(c);this.L(`Se revela el objetivo secreto ${c} de ${SIDENAME[o]}.`,'obj');return;}
   case 'sappers':{const hs=ALLHEX.filter(h=>this.hm[h].fort==='mines'||this.hm[h].fort==='wire');if(!hs.length)return;
@@ -128,7 +128,7 @@ Object.assign(Game.prototype,{
    const c1=yield* this.revealQuiet(s),c2=yield* this.revealQuiet(OTHER[s]);const h1=CARDS[c1].hex,h2=CARDS[c2].hex;
    const chooser=this.isLeader(u)?s:OTHER[s];
    const h=h1===h2?h1:yield this.ask(chooser,'dropHex',`${esName(u.k)} cae en ${h1} o en ${h2}: elige.`,[h1,h2].map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);this.eliminate(u);continue;}
+   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);yield* this.eliminate(u);continue;}
    this.place(u,h);const s1=CARDS[c1].w+CARDS[c1].c,s2=CARDS[c2].w+CARDS[c2].c;
    if(s1%2&&s2%2){u.broken=true;this.L(`${esName(u.k)} llega desorganizado a ${h}.`);}else if(!(s1%2)&&!(s2%2)){u.sup=true;this.L(`${esName(u.k)} llega intimidado a ${h}.`);}else this.L(`${esName(u.k)} se despliega en ${h}.`);}
   this.reshuffle('A');this.reshuffle('L');yield* this.updateControlG();},

@@ -1695,10 +1695,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
     if(u.wpn)this.wpns[u.wpn].unit=nu.id;nu.loc='map';nu.hex=u.hex;u.loc='pool';u.hex=null;u.wpn=null;this.L(`Heridas leves: ${esName(u.k)} se convierte en ${esName(t)}.`,'act');
     if(this.moveCtx&&this.moveCtx.ids.has(u.id))this.moveCtx.ids.add(nu.id);this.replaced=[u.id,nu.id];return;}}}
   if(u.broken&&this.pS===u.side&&c.kind==='squad'&&!c.tank&&this.pEncircle(u))return;
-  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');this.eliminate(u);}
+  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');yield* this.eliminate(u);}
   else{u.broken=true;this.L(`${esName(u.k)} en ${u.hex} queda dañado${why?' ('+why+')':''}.`,'brk');}}
  teamFor(s){return `${this.P[s].nat}:${this.P[s].q} Team`;}
- eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
+ *eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;{const ev=[];if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader')ev.push('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.');if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))ev.push(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`);const FG0=this.sc.ssr.fixedGun;if(u.wpn&&FG0&&!FG0.noDrop&&this.wpns[u.wpn].k===FG0.k&&h===FG0.hex)ev.push(`El ${esName(FG0.k)} no puede ser eliminado: queda en ${h}.`);if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));}
+  if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
   const hl=!!(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike));if(hl)this.L(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`,'good');
   u.loc=(c.kind==='hero'||c.tank||hl)?'pool':'cas';u.hex=null;u.sup=false;u.vet=false;u.broken=false;
   if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
@@ -1747,7 +1748,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   if(this.sewers&&this.sewers.includes(h)){this.sewers=this.sewers.filter(x=>x!==h);this.L(`El incendio destruye la entrada de cloaca de ${h}.`,'brk');}this.hm[h].blaze=1;if(this.hm[h].smoke){this.smokePool.push(this.hm[h].smoke);delete this.hm[h].smoke;}delete this.hm[h].fort;
   this.L(`¡Incendio en ${h}!`,'brk');
   for(const s of [OTHER[this.active],this.active]){for(const u of this.at(h,s)){const dest=NB[h].filter(x=>!this.impass(x));
-   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);this.eliminate(u);continue;}
+   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);yield* this.eliminate(u);continue;}
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
   yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
@@ -1763,7 +1764,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   const a=yield this.ask(s,'sniper',`¡Francotirador! Elige una unidad ${R===2?'a 2 hexágonos o menos de':'en o adyacente a'} ${h} para dañarla.`,[{v:'no',label:'Ninguna'}].concat(cand.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex}))));
   if(a!=='no')yield* this.breakUnit(this.units[a],'francotirador');}
  // ---------- melé ----------
- *resolveMelees(){if(this.irr&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
+ *resolveMelees(){if((this.irr||this.sc.ssr.stal)&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
   let h=hs[0];if(hs.length>1)h=yield this.ask(this.active,'meleeOrder','Elige qué melé se resuelve primero.',hs.map(x=>({v:x,label:'Melé en '+x,hex:x})));
   yield* this.melee(h);}}
  *melee(h){this.elimCause='melee';const act=this.active,ina=OTHER[act];this.L(`¡MELÉ en ${h}!`,'big');
@@ -1791,7 +1792,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   let losers;
   if(tot.A>tot.L)losers=['L'];else if(tot.L>tot.A)losers=['A'];
   else{const f=this.hm[h].fort;if((f==='bunker'||f==='pillbox')&&this.hm[h].lastSole){losers=[OTHER[this.hm[h].lastSole]];}else losers=['A','L'];}
-  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
+  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');yield* this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
   if(dag&&this.at(h,this.pS).length)for(let i=0;i<dag;i++){yield* this.drawCard(this.pS);this.L(`${SIDENAME[this.pS]} roba una carta por la Daga.`,'good');}
   for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
    const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));
@@ -2088,7 +2089,7 @@ Object.assign(Game.prototype,{
   if(this.sc.ssr.ordersByLeaders===s){P.orders=this.onMap(s).filter(u=>CAT[u.k].kind==='leader').length;}this.P.A.rr=false;this.P.L.rr=false;this.P.A.opAct=new Set();this.P.L.opAct=new Set();this.P.A.opUsed=new Set();this.P.L.opUsed=new Set();
   for(const u of Object.values(this.units))u.act=false;
   this.L(`— Turno ${this.turnNo}: ${SIDENAME[s]} (${NATNAME[P.nat]}) —`,'turn');
-  if(this.irr&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}yield* this.updateControlG();} // R5.2: las melés se resuelven al inicio del turno del Eje
+  if((this.irr||this.sc.ssr.stal)&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}yield* this.updateControlG();} // R5.2: las melés se resuelven al inicio del turno del Eje
   let passed=false;
   for(;;){if(P.ordersUsed>=P.orders)break;
    const opts=[];for(const c of P.hand){const o=CARDS[c].ord;const why=this.orderLegal(s,o);opts.push({v:'o:'+c,card:c,label:`${ORDES[o]}`,disabled:why!==true,why:why===true?'':why});if(this.sc.ssr.mob===s&&o==='confuse'&&!opts.some(x=>x.v.startsWith('m:'))&&P.hand.filter(k=>CARDS[k].ord==='confuse').length>=2&&this.orderLegal(s,'advance')===true)opts.push({v:'m:'+c,card:c,label:'Avance (Turba: 2 Confusiones en el mando)'});
@@ -2138,7 +2139,7 @@ Object.assign(Game.prototype,{
     if(opts.length===1)break;
     const a=yield this.ask(o,'onPass',`${SIDENAME[s]} ha pasado descartando cartas. ¿Respondes con una acción?`,opts,{cards:dm.concat(hu)});
     if(a==='no')break;
-    if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))this.eliminate(t);}
+    if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))yield* this.eliminate(t);}
     else{this.playCard(o,hu[0]);this.L(`${SIDENAME[o]} juega Unidad oculta.`,'act');yield* this.supportItem(o,'hidden');}}}
  },
  *stacking(){for(const s of [OTHER[this.active],this.active]){
@@ -2149,7 +2150,7 @@ Object.assign(Game.prototype,{
     const sq=us.filter(u=>CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&u.side!==this.pS);
     if(!dep&&sq.length){const a=yield this.ask(s,'overDeploy',`Apilamiento excesivo en ${h}. Antes de eliminar unidades puedes desdoblar un pelotón en dos dotaciones (gratis).`,[{v:'no',label:'No desdoblar'}].concat(sq.map(u=>({v:u.id,label:'Desdoblar '+this.uname(u),unit:u.id}))),{hex:h});
      dep=true;if(a!=='no'){this.deploySquad(this.units[a]);continue;}}const v=yield this.ask(s,'overstack',`Apilamiento excesivo en ${h} (${this.figIn(h,s)} figuras, máximo ${lim}). Elige una unidad a eliminar.`,us.map(u=>({v:u.id,label:this.uname(u),unit:u.id})),{hex:h});
-    const u=this.units[v];this.L(`${esName(u.k)} se elimina por apilamiento.`,'elim');this.eliminate(u);}}}},
+    const u=this.units[v];this.L(`${esName(u.k)} se elimina por apilamiento.`,'elim');yield* this.eliminate(u);}}}},
  foOk(s,u){const f=this.sc.ssr.fo&&this.sc.ssr.fo[s];return !f||u.k.endsWith(f);},
  orderLegal(s,o){const P=this.P[s];
   if(o==='confuse'){const f=this.sc.ssr.fo&&this.sc.ssr.fo[s];if(f&&(P.foCtl===undefined?this.sc.ssr.foCtl:P.foCtl)>0)return this.orderLegal(s,'artillery request');return 'No se puede jugar como orden';}
@@ -2434,11 +2435,11 @@ Object.assign(Game.prototype,{
    yield* this.reactToMove(s,g,n,ctx,false);
   }},
  noExitFor(s){const n=this.sc.ssr.noExit;if(!n)return false;if(this.sc.ssr.noExitLift===s&&this.reinfSlot&&this.time>=this.reinfSlot)return false;return n===s||n==='both';},
- *exitUnitG(u){const s=u.side;if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))yield* this.info(['A','L'],`ACCIÓN AUTOMÁTICA DEL MOTOR:\n${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de honor).`);if(this.noExitFor(s)){this.exitUnit(u);return;}
+ *exitUnitG(u){const s=u.side;if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))yield* this.info(['A','L'],`ACCIÓN AUTOMÁTICA DEL MOTOR:\n${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de honor).`);if(this.noExitFor(s)){yield* this.exitUnit(u);return;}
   const sl=[];for(let t=this.time+1;t<=12;t++)sl.push({v:t,label:'Casilla '+t});
-  const t=sl.length?yield this.ask(s,'exitSlot',`${esName(u.k)} sale del mapa: ¿en qué casilla del marcador de tiempo volverá como refuerzo?`,sl):12;this.exitUnit(u,t);},
- exitUnit(u,slot){const s=u.side;const xh=u.hex;const v=this.vpVal(u)*(this.chitDouble('W',s)&&(!this.sc.ssr.evasion||s==='A')?2:1)*(this.sc.ssr.lifeline&&s==='L'&&this.sc.ssr.lifeline.includes(xh)?2:1);
-  if(this.noExitFor(s)){this.L(`${esName(u.k)} sale del mapa y queda eliminado.`,'elim');this.eliminate(u);return;}
+  const t=sl.length?yield this.ask(s,'exitSlot',`${esName(u.k)} sale del mapa: ¿en qué casilla del marcador de tiempo volverá como refuerzo?`,sl):12;yield* this.exitUnit(u,t);},
+ *exitUnit(u,slot){const s=u.side;const xh=u.hex;const v=this.vpVal(u)*(this.chitDouble('W',s)&&(!this.sc.ssr.evasion||s==='A')?2:1)*(this.sc.ssr.lifeline&&s==='L'&&this.sc.ssr.lifeline.includes(xh)?2:1);
+  if(this.noExitFor(s)){this.L(`${esName(u.k)} sale del mapa y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike)){this.L(`${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV.`,'good');u.loc='pool';u.hex=null;u.broken=false;u.sup=false;if(u.wpn)this.wpns[u.wpn].broken=false;this.updateControl();return;}
   const xCols=this.sc.ssr.exitVPCols&&this.sc.ssr.exitVPCols[s];const noXV=xCols&&!xCols.includes(xh[0]);
   u.loc='time';u.slot=slot||Math.min(12,this.time+1);u.hex=null;u.broken=false;u.sup=false;u.vet=false;if(u.wpn)this.wpns[u.wpn].broken=false;
@@ -2533,11 +2534,11 @@ Object.assign(Game.prototype,{
    else if(r.sum>ml){const n=r.sum-ml;this.L(`${esName(u.k)} debe retirarse ${n} hexágono(s).`,'brk');yield* this.retreat(u,n);}
    else this.L(`${esName(u.k)} aguanta (${r.sum} contra moral ${ml}).`);}},
  *retreat(u,n){for(let i=0;i<n;i++){if(u.loc!=='map')return;const s=u.side;const d0=this.edgeDist(u.hex,s);
-  {const FG=this.sc.ssr.fixedGun;if(FG&&FG.noDrop&&u.wpn&&this.wpns[u.wpn].k===FG.k){this.L(`${esName(u.k)} no puede abandonar ${u.hex} (${esName(FG.k)} fijo) y queda eliminado.`,'elim');this.eliminate(u);return;}}
-  if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');this.eliminate(u);return;}
+  {const FG=this.sc.ssr.fixedGun;if(FG&&FG.noDrop&&u.wpn&&this.wpns[u.wpn].k===FG.k){this.L(`${esName(u.k)} no puede abandonar ${u.hex} (${esName(FG.k)} fijo) y queda eliminado.`,'elim');yield* this.eliminate(u);return;}}
+  if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   const cand=NB[u.hex].filter(x=>this.edgeDist(x,s)<d0);
   const good=cand.filter(x=>!this.impass(x)&&!this.enemyIn(x,s)&&this.B.edge(u.hex,x)!=='Cliff');
-  if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');this.eliminate(u);return;}
+  if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   const h=good.length===1?good[0]:yield this.ask(s,'retreat',`${esName(u.k)} se retira (${n-i} hexágono(s) restantes): elige el hexágono.`,good.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
   const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack([u],from);if(u.loc!=='map')return;
   u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);yield* this.updateControlG();}},
@@ -2571,7 +2572,7 @@ Object.assign(Game.prototype,{
    todoA.splice(todoA.indexOf(x),1);if(!this.at(x).length&&!this.hm[x].fort)continue;
    const ro=yield* this.roll(s,'impacto de artillería en '+x,{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});let tot=fp+ro.sum+(this.B.h[x].t==='Woods'?2:0)-(this.sc.ssr.beachhead&&this.B.h[x].beach?2:0);
    this.L(`Impacto en ${x}: ${fp} + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');
-   if(ro.sum===vul&&!this.hm[x].fort&&tk(x).length){for(const t of tk(x)){this.L(`¡${esName(t.k)} destruido por el impacto!`,'elim');this.eliminate(t);}}
+   if(ro.sum===vul&&!this.hm[x].fort&&tk(x).length){for(const t of tk(x)){this.L(`¡${esName(t.k)} destruido por el impacto!`,'elim');yield* this.eliminate(t);}}
    if(ro.sum===vul&&this.hm[x].fort){this.L(`¡${FORTES[this.hm[x].fort]} destruida!`,'elim');if(this.hm[x].fort==='bunker')for(const w of Object.values(this.wpns))if(w.sherman&&w.loc==='unit'&&this.units[w.unit].hex===x){this.L('El obús del Sherman queda eliminado.','elim');this.elimWpn(w);}delete this.hm[x].fort;}
    for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[]});}
   this.artyHex=null;}
@@ -2609,7 +2610,7 @@ Object.assign(Game.prototype,{
    const bl=ALLHEX.filter(h=>this.hm[h].blaze);for(const h of bl){const n=dirNeighbor(h,cd.dir);if(n&&!this.isWater(n))yield* this.putBlaze(n);}return;}
   case 'c and c':this.addVP(s,[1,2,3,4,5].filter(n=>this.objCtl[n]===s).length,'mando y control');return;
   case 'commissar':{const c=this.onMap(s).filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Comisario: elige una unidad dañada.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));
-   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');this.eliminate(u);}else this.rally(u);return;}
+   const u=this.units[v];const r=yield* this.roll(s,'comisario',{noTrig:true,bad:(h,r)=>{const ex=r.sum>this.morale(u);return h===s?ex:!ex;}});if(r.sum>this.morale(u)){this.L('El comisario ejecuta a los desertores.','elim');yield* this.eliminate(u);}else this.rally(u);return;}
   case 'cower':{const ls=this.onMap(s).filter(u=>CAT[u.k].kind==='leader'||CAT[u.k].kind==='hero');for(const u of this.onMap(s))if(CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&!u.sup&&!ls.some(l=>this.inRadius(l,u)))this.suppress(u,'acobardarse');return;}
   case 'deploy':{const who=s;/* E52.1 errata oficial: el jugador receptor */const c=this.onMap(who).filter(u=>CAT[u.k].kind==='squad'&&!CAT[u.k].tank&&u.side!==this.pS);if(!c.length)return;
    const v=yield this.ask(who,'evUnit','Desdoblar: puedes dividir un pelotón en dos dotaciones.',[{v:'no',label:'No'}].concat(c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex}))));if(v==='no')return;
@@ -2637,7 +2638,7 @@ Object.assign(Game.prototype,{
    const v=yield this.ask(s,'interrog','Interrogatorio: elige una carta de la mano rival para que la descarte.',[{v:'no',label:'Ninguna'}].concat(H.map(c=>({v:c,card:c,label:this.cardName(c)}))),{revealHand:o});
    if(v!=='no'){this.playCard(o,v);this.L(`${SIDENAME[o]} descarta ${this.cardName(v)}.`);}return;}
   case 'kia':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','Muerto en combate: elimina una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));
-   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');this.eliminate(this.units[v]);return;}
+   this.L(`${esName(this.units[v].k)} muere en combate.`,'elim');yield* this.eliminate(this.units[v]);return;}
   case 'medic':{const c=this.onMap().filter(u=>u.broken);if(!c.length)return;const v=yield this.ask(s,'evUnit','¡Médico!: recupera una unidad dañada (de cualquier bando).',c.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex})));this.rally(this.units[v]);return;}
   case 'malfunction':{const h=yield* this.randomHex(s);const ws=Object.values(this.wpns).filter(w=>w.loc==='unit'&&!w.broken&&this.units[w.unit]&&this.units[w.unit].loc==='map');if(!ws.length)return;
    let c=this.closest(h,ws,w=>this.units[w.unit].hex);let w=c[0];if(c.length>1){const v=yield this.ask(s,'evWpn','Avería: elige el arma afectada (empate en distancia).',c.map(x=>({v:x.id,label:`${esName(x.k)} (${SIDENAME[x.side]}) en ${this.units[x.unit].hex}`,hex:this.units[x.unit].hex})));w=this.wpns[v];}
@@ -2648,7 +2649,7 @@ Object.assign(Game.prototype,{
   case 'mission objective':{const c=this.drawChit();if(!c)return;if(OBJCHITS[c].open){this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');}else{P.secret.push(c);this.L(`${SIDENAME[s]} roba un objetivo secreto.`,'obj');}return;}
   case 'strategic objective':{const c=this.drawChit();if(!c)return;this.chits.open.push(c);this.L(`Nuevo objetivo público: ${c}.`,'obj');return;}
   case 'pow':{const c=this.onMap(s).filter(u=>u.broken&&this.onMap(o).some(e=>e.hex===u.hex||adj(e.hex,u.hex)));if(!c.length)return;
-   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';this.eliminate(this.units[v]);this.elimCause=null;return;}
+   const v=yield this.ask(s,'evUnit','Prisioneros de guerra: elimina una de tus unidades dañadas junto a enemigos.',c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})));this.L(`${esName(this.units[v].k)} es capturado.`,'elim');this.elimCause='pow';yield* this.eliminate(this.units[v]);this.elimCause=null;return;}
   case 'recon':{const sec=this.P[o].secret;if(!sec.length)return;let c=sec[0];if(sec.length>1)c=yield this.ask(o,'recon','Reconocimiento: revela uno de tus objetivos secretos.',sec.map(x=>({v:x,label:'Objetivo '+x})));
    sec.splice(sec.indexOf(c),1);this.chits.open.push(c);this.L(`Se revela el objetivo secreto ${c} de ${SIDENAME[o]}.`,'obj');return;}
   case 'sappers':{const hs=ALLHEX.filter(h=>this.hm[h].fort==='mines'||this.hm[h].fort==='wire');if(!hs.length)return;
@@ -2707,7 +2708,7 @@ Object.assign(Game.prototype,{
    const c1=yield* this.revealQuiet(s),c2=yield* this.revealQuiet(OTHER[s]);const h1=CARDS[c1].hex,h2=CARDS[c2].hex;
    const chooser=this.isLeader(u)?s:OTHER[s];
    const h=h1===h2?h1:yield this.ask(chooser,'dropHex',`${esName(u.k)} cae en ${h1} o en ${h2}: elige.`,[h1,h2].map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);this.eliminate(u);continue;}
+   if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);yield* this.eliminate(u);continue;}
    this.place(u,h);const s1=CARDS[c1].w+CARDS[c1].c,s2=CARDS[c2].w+CARDS[c2].c;
    if(s1%2&&s2%2){u.broken=true;this.L(`${esName(u.k)} llega desorganizado a ${h}.`);}else if(!(s1%2)&&!(s2%2)){u.sup=true;this.L(`${esName(u.k)} llega intimidado a ${h}.`);}else this.L(`${esName(u.k)} se despliega en ${h}.`);}
   this.reshuffle('A');this.reshuffle('L');yield* this.updateControlG();},
@@ -3901,7 +3902,7 @@ const HELP={
  stal_stack:{f:'stal',g:'fi dp',r:'Stalingrado',t:'Apilamiento sin límite',s:'No hay límite de apilamiento; cada figura por encima de 7 en un hex reduce en 1 su cobertura.'},
  stal_sniper:{f:'stal',g:'ev fi',r:'Stalingrado',t:'Francotirador urbano',s:'En entorno urbano el Francotirador tiene efectos aumentados (+2/+4).'},
  stal_sewer:{f:'stal',g:'mv',r:'Stalingrado',t:'Cloacas',s:'Las unidades rusas pueden moverse por las cloacas del escenario y salir por otra boca de cloaca.'},
- stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán (no implementado)',s:'La regla de resolver las melés al inicio del turno alemán no está implementada: el playbook de Stalingrado no está disponible.'},
+ stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán',s:'En Stalingrado un hex en melé recibe un marcador de Melé y la melé solo se resuelve al comienzo del turno del jugador alemán: las unidades soviéticas asaltadas pueden marcharse antes y las adyacentes pueden Avanzar al hex para unirse a la lucha (fuente: reseña del Battle Pack #2; el texto íntegro de la regla no es público).'},
  gunEmpl:{f:'gunEmpl',g:'dp main',r:'47/147',t:'Emplazamientos de cañón',s:'Hay una ficha de objetivo oculta (A–Q) en cada búnker; su valor en PV se decide al azar y nadie lo ve. Se ignoran los objetivos impresos y los eventos de objetivos. El Eje pone una escuadra o equipo en cada búnker; el resto en las columnas A–G, y los líderes con una escuadra o equipo.'},
  preBombard:{f:'preBombard',g:'dp tm',r:'47/147',t:'Bombardeo previo',s:'Tras el despliegue del Eje se barajan ambos mazos y se roban 5 hexes de cada uno. Se destruyen los búnkeres de esos hexes y se rompen las unidades alemanas (todas en el 147) en ellos y en los hexes adyacentes.'},
  landing:{f:'landing',g:'dp',r:'47/147',t:'El desembarco',s:'Las unidades estadounidenses van a una bolsa. Se sacan 7 (47) o 12 (147) al azar y las colocas, una por hex, en los hexes de playa indicados.'},

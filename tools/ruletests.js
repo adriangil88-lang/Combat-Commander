@@ -5,6 +5,8 @@
 const C=require('./harness.js');
 const results=[];const filt=process.argv.slice(2).filter(a=>!a.startsWith('--'))[0]||'';
 const CAT=C.CAT,CARDS=C.CARDS;
+const elimG=it=>{let d=it.next();while(!d.done)d=it.next("ok");};
+const elim=(g,u,n)=>{const it=g.eliminate(u,n);let d=it.next();while(!d.done)d=it.next("ok");};
 function T(id,rule,desc,fn){if(filt&&!id.includes(filt))return;let r;try{fn();r={id,rule,desc,ok:true};}catch(e){r={id,rule,desc,ok:false,msg:e.message.split('\n')[0]};}results.push(r);}
 const eq=(a,b,m)=>{if(a!==b)throw new Error(`${m||'valor'}: esperado ${b}, obtenido ${a}`);};
 const ok=(c,m)=>{if(!c)throw new Error(m||'condición falsa');};
@@ -140,18 +142,18 @@ function fireAt(g,side,pieces,target,ctx){return run(g,g.fireAttack(side,pieces,
 // 5. PUNTOS DE VICTORIA (7.1–7.3) y fin de partida (6.3)
 // =====================================================================
 {
- const vpCase=(name,mk,exp)=>T('pv.'+name,'7.1',`Eliminar ${name} vale ${exp} PV`,()=>{const g=G();const u=mk(g);const v0=g.vp();g.eliminate(u);eq(Math.abs(g.vp()-v0),exp);});
+ const vpCase=(name,mk,exp)=>T('pv.'+name,'7.1',`Eliminar ${name} vale ${exp} PV`,()=>{const g=G();const u=mk(g);const v0=g.vp();elim(g,u);eq(Math.abs(g.vp()-v0),exp);});
  vpCase('una escuadra',g=>sq(g,'L','F5'),2);vpCase('un equipo',g=>U(g,'Weapon Team','L','F5'),1);
  vpCase('un líder con mando 1',g=>LD(g,'L','F5',1),2);vpCase('un líder con mando 2',g=>LD(g,'L','F5',2),3);
- T('pv.lider-roto','7.1','Un líder (roto) vale 1 PV + mando de su lado sin romper',()=>{const g=G();const u=LD(g,'L','F5',2);u.broken=true;const v0=g.vp();g.eliminate(u);eq(Math.abs(g.vp()-v0),3);});
- T('pv.heroe','7.1','Un héroe vale 0 PV',()=>{const g=G();const u=HERO(g,'A','F5');const v0=g.vp();g.eliminate(u);eq(g.vp(),v0);});
+ T('pv.lider-roto','7.1','Un líder (roto) vale 1 PV + mando de su lado sin romper',()=>{const g=G();const u=LD(g,'L','F5',2);u.broken=true;const v0=g.vp();elim(g,u);eq(Math.abs(g.vp()-v0),3);});
+ T('pv.heroe','7.1','Un héroe vale 0 PV',()=>{const g=G();const u=HERO(g,'A','F5');const v0=g.vp();elim(g,u);eq(g.vp(),v0);});
  T('pv.salida','7.2.1','Salir por el borde enemigo da los PV de eliminación y la unidad va a la casilla del tiempo, sin romper',()=>{const g=G();const u=sq(g,'A','F1',null);u.broken=true;u.sup=true;ok(g.edgeDist('F1','L')>=0);
   const edgeHex=C.ALLHEX.find(h=>g.edgeDist(h,'L')===0&&!g.impass(h));const w=sq(g,'A',edgeHex);w.broken=true;w.sup=true;ok(g.canExit(w),'puede salir');const v0=g.vp();run(g,g.exitUnitG(w));eq(g.vp()-v0,2);ok(w.loc==='time','en la pista del tiempo');ok(!w.broken&&!w.sup,'sin romper ni suprimir');});
- T('pv.objetivo-control','7.3.1','El último en ocupar solo un objetivo lo controla',()=>{const g=G();setT(g,'F5',{obj:3});g.B.objHex[3]='F5';g.chits.open=['A'].filter(c=>c);const a=sq(g,'A','F5');g.updateControl();eq(g.objCtl[3],'A');g.eliminate(a);const l=sq(g,'L','F5');g.updateControl();eq(g.objCtl[3],'L');g.eliminate(l);g.updateControl();eq(g.objCtl[3],'L','sin ocupantes conserva el control');});
+ T('pv.objetivo-control','7.3.1','El último en ocupar solo un objetivo lo controla',()=>{const g=G();setT(g,'F5',{obj:3});g.B.objHex[3]='F5';g.chits.open=['A'].filter(c=>c);const a=sq(g,'A','F5');g.updateControl();eq(g.objCtl[3],'A');elim(g,a);const l=sq(g,'L','F5');g.updateControl();eq(g.objCtl[3],'L');elim(g,l);g.updateControl();eq(g.objCtl[3],'L','sin ocupantes conserva el control');});
  T('pv.objetivo-disputado','7.3.1','Con unidades de ambos bandos el control no cambia',()=>{const g=G();setT(g,'F5',{obj:2});g.B.objHex[2]='F5';sq(g,'A','F5');g.updateControl();eq(g.objCtl[2],'A');sq(g,'L','F5');g.updateControl();eq(g.objCtl[2],'A');});
- T('pv.edificio-objetivo','7.3.1.1','Objetivo en edificio de varios hexágonos: hay que despejar todos los hexágonos del edificio',()=>{const g=G();setT(g,'F5',{t:'Building',obj:1,bg:'x'});setT(g,'F6',{t:'Building',bg:'x'});g.B.objHex[1]='F5';sq(g,'A','F5');g.updateControl();eq(g.objCtl[1],'A');const e=sq(g,'L','F6');g.updateControl();eq(g.objCtl[1],'A','enemigo en otro hex del edificio: no cambia');g.eliminate(g.at('F5','A')[0]);g.updateControl();eq(g.objCtl[1],'L');});
+ T('pv.edificio-objetivo','7.3.1.1','Objetivo en edificio de varios hexágonos: hay que despejar todos los hexágonos del edificio',()=>{const g=G();setT(g,'F5',{t:'Building',obj:1,bg:'x'});setT(g,'F6',{t:'Building',bg:'x'});g.B.objHex[1]='F5';sq(g,'A','F5');g.updateControl();eq(g.objCtl[1],'A');const e=sq(g,'L','F6');g.updateControl();eq(g.objCtl[1],'A','enemigo en otro hex del edificio: no cambia');elim(g,g.at('F5','A')[0]);g.updateControl();eq(g.objCtl[1],'L');});
  T('pv.ficha-objetivo','7.3.2','Fichas de objetivo: cada ficha suma sus PV al controlador y son acumulables',()=>{const g=G();const ids=Object.keys(C.OBJCHITS||{});const c3=ids.filter(c=>C.OBJCHITS[c].o===3);if(c3.length<2)return;g.chits.open=c3.slice(0,2);g.objCtl[3]='A';eq(g.objVal('A'),c3.slice(0,2).reduce((a,c)=>a+C.OBJCHITS[c].v,0));});
- T('fin.rendicion','6.3','Pierde quien coloca una baja en la casilla de su marcador de rendición',()=>{const g=G();g.P.L.surr=2;const ids=[];for(let i=0;i<3;i++)ids.push(sq(g,'L','F'+(2+i)));let over=false;try{for(const u of ids){g.eliminate(u);}}catch(e){over=e&&e.winner==='A';}
+ T('fin.rendicion','6.3','Pierde quien coloca una baja en la casilla de su marcador de rendición',()=>{const g=G();g.P.L.surr=2;const ids=[];for(let i=0;i<3;i++)ids.push(sq(g,'L','F'+(2+i)));let over=false;try{for(const u of ids){elim(g,u);}}catch(e){over=e&&e.winner==='A';}
   ok(over||(g.over&&g.over.winner==='A'),'debe ganar el Eje al llegar a la casilla de rendición');});
 }
 // =====================================================================
@@ -189,7 +191,7 @@ function top(g,side,cards){const d=g.P[side].deck;for(const c of cards.slice().r
 function ev(g,side,name,hexes,ans){const nat=g.P[side].nat;const e=evCard(nat,name);if(!e)throw new Error('sin carta de evento '+name);const cards=[e];for(const h of hexes||[])cards.push(hexCard(nat,h));top(g,side,cards);return run(g,g.eventTrigger(side),ans);}
 {
  T('ev.harden','E44','Endurecidos en batalla: una unidad propia se vuelve veterana',()=>{const g=G();const u=sq(g,'A','F5');ev(g,'A','harden',[],d=>d.kind==='evUnit'?u.id:undefined);ok(u.vet);});
- T('ev.integrity','E45','Integridad: gana tantos PV como unidades enemigas haya en la pista de bajas',()=>{const g=G();for(let i=0;i<3;i++){const u=sq(g,'L','F'+(2+i));g.eliminate(u);}const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,3);});
+ T('ev.integrity','E45','Integridad: gana tantos PV como unidades enemigas haya en la pista de bajas',()=>{const g=G();for(let i=0;i<3;i++){const u=sq(g,'L','F'+(2+i));elim(g,u);}const v0=g.vp();ev(g,'A','integrity');eq(g.vp()-v0,3);});
  T('ev.c-and-c','E49','Mando y control: gana 1 PV por cada objetivo que controla',()=>{const g=G();g.objCtl={1:'A',2:'A',3:'L',4:'A'};const v0=g.vp();ev(g,'A','c and c');eq(g.vp()-v0,3);});
  T('ev.elan','E54','Élan: el nivel de rendición sube una casilla',()=>{const g=G();const s0=g.P.A.surr;ev(g,'A','elan');eq(g.P.A.surr,s0+1);});
  T('ev.cower','E51','Acobardarse: suprime a las escuadras propias fuera del radio de mando de un líder',()=>{const g=G();const l=LD(g,'A','F5',1);const a=sq(g,'A','F5'),b=sq(g,'A','F6'),c=sq(g,'A','F9');ev(g,'A','cower');ok(!a.sup&&!b.sup,'dentro del radio');ok(c.sup,'fuera del radio');});
@@ -220,7 +222,7 @@ function ev(g,side,name,hexes,ans){const nat=g.P[side].nat;const e=evCard(nat,na
  T('ev.white','E77','Fósforo blanco (EE.UU.): humo junto a una escuadra propia y cada bando rompe una unidad en ese hexágono',()=>{const g=G(2);const A=g.P.A.nat==='U'?'A':'L',B=A==='A'?'L':'A';sq(g,A,'F5');const a=sq(g,B,'F6');const b=sq(g,A,'F6');ev(g,A,'white',[],d=>d.kind==='evHex'?'F6':d.opts&&d.opts[0]?d.opts[0].v:undefined);ok(g.hm['F6'].smoke>0,'humo');ok(b.broken,'la unidad propia se rompe');const wp=g.log.filter(x=>/fósforo blanco/i.test(x.t)).length;ok(wp>=2||a.loc!=='map'||a.broken,'la unidad enemiga se rompe (o cae en la melé posterior)');});
  T('ev.suppressing-fire','E75','Fuego de supresión: suprime una unidad enemiga al alcance y LOS de una ametralladora propia',()=>{const g=G();const a=sq(g,'A','F5');W(g,'LMG',a);const e=sq(g,'L','F7');ev(g,'A','suppressing fire',[],d=>d.kind==='evUnit'?e.id:undefined);ok(e.sup);});
  T('ev.estrategico','E74','Objetivo estratégico: se roba una ficha pública que se añade a las existentes',()=>{const g=G();const n=g.chits.open.length;ev(g,'A','strategic objective');eq(g.chits.open.length,n+1);});
- T('ev.walking-wounded','E76','Heridos que caminan: una unidad eliminada vuelve al mapa, rota',()=>{const g=G();const u=sq(g,'L','F9');g.eliminate(u);ev(g,'A','walking wounded',['F5'],d=>d.opts&&d.opts[0]?d.opts[0].v:undefined);ok(u.loc==='map'&&u.broken,'rota en el mapa: '+u.loc);});
+ T('ev.walking-wounded','E76','Heridos que caminan: una unidad eliminada vuelve al mapa, rota',()=>{const g=G();const u=sq(g,'L','F9');elim(g,u);ev(g,'A','walking wounded',['F5'],d=>d.opts&&d.opts[0]?d.opts[0].v:undefined);ok(u.loc==='map'&&u.broken,'rota en el mapa: '+u.loc);});
  T('ev.sin-efecto','E42','Un evento imposible de cumplir se ignora sin error',()=>{const g=G();ev(g,'A','kia');ev(g,'A','medic');ev(g,'A','pow');ok(true);});
 }
 // =====================================================================
@@ -303,12 +305,12 @@ function attackTotalOf(g){const l=g.log.filter(x=>x.t.startsWith('Ataque:')).pop
   dice(g,'A',[[1,2],[3,2],[2,3]]);dice(g,'L',[7]);run(g,g.orderArtillery('A'),d=>{if(d.kind==='srHex')return 'F7';if(d.kind==='artySmoke')return 'smoke';});
   ok(!e.broken&&!e.sup,'sin daño');ok(Object.values(g.hm).some(h=>h.smoke>0),'humo colocado');});
  T('arti.radio-rota','O17','Con la radio averiada, pedir artillería solo la repara',()=>{const g=G();const k=Object.keys(CAT).find(k=>k[0]===g.P.A.nat&&CAT[k].kind==='radio');const r=g.newWpn(k,'A');r.loc='radio';r.broken=true;g.P.A.radio=r;run(g,g.orderArtillery('A'));ok(!r.broken,'radio reparada');});
- T('salida.pv','O19','Salir por el borde enemigo da PV igual al valor de la unidad y la devuelve como refuerzo',()=>{const g=G();const u=sq(g,'A','F5');const v0=g.vpx;const vv=g.vpVal(u);g.exitUnit(u,5);eq(g.vpx-v0,vv,'PV');eq(u.loc,'time');eq(u.slot,5);});
- T('salida.sin-pv-eliminada','O19','Una unidad eliminada en el borde propio no genera PV de salida',()=>{const g=G();const u=sq(g,'A','F5');const v0=g.vpx;g.eliminate(u);ok(g.vpx<=v0,'sin PV de salida para el dueño');});
+ T('salida.pv','O19','Salir por el borde enemigo da PV igual al valor de la unidad y la devuelve como refuerzo',()=>{const g=G();const u=sq(g,'A','F5');const v0=g.vpx;const vv=g.vpVal(u);elimG(g.exitUnit(u,5));eq(g.vpx-v0,vv,'PV');eq(u.loc,'time');eq(u.slot,5);});
+ T('salida.sin-pv-eliminada','O19','Una unidad eliminada en el borde propio no genera PV de salida',()=>{const g=G();const u=sq(g,'A','F5');const v0=g.vpx;elim(g,u);ok(g.vpx<=v0,'sin PV de salida para el dueño');});
 
- T('fin.ultima-unidad','3.5','Pierde quien se queda sin unidades en el mapa (y sin refuerzos en la tabla de tiempo)',()=>{const g=new C.Game(2,7,{askInit:false});g.active='A';const us=g.onMap('A').slice();let over=null;try{for(const u of us)g.eliminate(u);}catch(e){over=e;}
+ T('fin.ultima-unidad','3.5','Pierde quien se queda sin unidades en el mapa (y sin refuerzos en la tabla de tiempo)',()=>{const g=new C.Game(2,7,{askInit:false});g.active='A';const us=g.onMap('A').slice();let over=null;try{for(const u of us)elim(g,u);}catch(e){over=e;}
   ok(over&&over.constructor.name==='GameOver'||g.onMap('A').length===0,'fin de partida al perder la última unidad');if(over)eq(over.w,'L','gana el rival');});
- T('fin.rendicion','3.5','Se alcanza el nivel de rendición: pierde ese bando',()=>{const g=G();const n=g.P.A.surr;let over=null;try{for(let i=0;i<n;i++){const u=sq(g,'A','F'+(1+i%9));g.eliminate(u);}}catch(e){over=e;}ok(over,'GameOver al llegar a '+n+' bajas');});
+ T('fin.rendicion','3.5','Se alcanza el nivel de rendición: pierde ese bando',()=>{const g=G();const n=g.P.A.surr;let over=null;try{for(let i=0;i<n;i++){const u=sq(g,'A','F'+(1+i%9));elim(g,u);}}catch(e){over=e;}ok(over,'GameOver al llegar a '+n+' bajas');});
  T('mano.tamano','5.2','Tamaño de mano: ataque 6, reconocimiento 5, defensa 4',()=>{for(const [p,n] of [['attack',6],['recon',5],['defend',4]])eq(C.HANDSIZE[p],n,p);});
 
  T('init.repetir','9','Carta de iniciativa: repetir una tirada la cede al rival y la tirada se vuelve a hacer',()=>{const g=G(1,{askInit:true});g.init='A';dice(g,'A',[3,9]);let asked=0;
@@ -336,7 +338,7 @@ function attackTotalOf(g){const l=g.log.filter(x=>x.t.startsWith('Ataque:')).pop
   if(free){const nb=C.NB[free].find(n=>g.B.h[n].t==='Open'&&!g.B.h[n].road&&!g.B.link(free,n));if(nb)eq(g.moveCost([tk],free,nb),1,'terreno despejado');}
   if(wd){const nb=C.NB[wd].find(n=>!g.B.link(n,wd)&&g.B.h[n].t!=='Woods');if(nb)eq(g.moveCost([tk],nb,wd),Infinity,'no entra en bosque sin camino');}
   eq(g.vpVal(tk),5,'valor PV del tanque');const inf=sq(g,'L','F6');g.place(inf,'F6');ok(!g.canHit({u:inf.id,w:null},'F5'),'una unidad sin arma no ataca al tanque');
-  const before=g.vpx;g.eliminate(tk);eq(tk.loc,'pool','vuelve a la reserva');ok(!g.P.A.cas.includes(tk.id),'no va a bajas');eq(g.hm.F5.smoke,3,'humo 3');ok(g.vpx<before,'PV para el rival');});
+  const before=g.vpx;elim(g,tk);eq(tk.loc,'pool','vuelve a la reserva');ok(!g.P.A.cas.includes(tk.id),'no va a bajas');eq(g.hm.F5.smoke,3,'humo 3');ok(g.vpx<before,'PV para el rival');});
  T('arma.eliminar','11.3','Un arma puede eliminarse voluntariamente (se ofrece en el turno y queda fuera de juego)',()=>{const g=G();const a=sq(g,'A','F5');const w=W(g,'LMG',a);let offered=false,n=0;
   try{run(g,g.turn('A'),d=>{if(d.kind==='main'){n++;if(n===1){const o=d.opts.find(o=>o.v==='dropW:'+w.id);offered=!!o;return o?o.v:'pass';}return d.opts.some(o=>o.v==='end')?'end':'pass';}});}catch(e){}
   ok(offered,'opción ofrecida');ok(!a.wpn&&w.loc==='cas','arma eliminada');});

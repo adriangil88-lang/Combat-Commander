@@ -299,10 +299,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
     if(u.wpn)this.wpns[u.wpn].unit=nu.id;nu.loc='map';nu.hex=u.hex;u.loc='pool';u.hex=null;u.wpn=null;this.L(`Heridas leves: ${esName(u.k)} se convierte en ${esName(t)}.`,'act');
     if(this.moveCtx&&this.moveCtx.ids.has(u.id))this.moveCtx.ids.add(nu.id);this.replaced=[u.id,nu.id];return;}}}
   if(u.broken&&this.pS===u.side&&c.kind==='squad'&&!c.tank&&this.pEncircle(u))return;
-  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');this.eliminate(u);}
+  if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');yield* this.eliminate(u);}
   else{u.broken=true;this.L(`${esName(u.k)} en ${u.hex} queda dañado${why?' ('+why+')':''}.`,'brk');}}
  teamFor(s){return `${this.P[s].nat}:${this.P[s].q} Team`;}
- eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
+ *eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;{const ev=[];if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader')ev.push('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.');if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))ev.push(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`);const FG0=this.sc.ssr.fixedGun;if(u.wpn&&FG0&&!FG0.noDrop&&this.wpns[u.wpn].k===FG0.k&&h===FG0.hex)ev.push(`El ${esName(FG0.k)} no puede ser eliminado: queda en ${h}.`);if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));}
+  if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
   const hl=!!(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike));if(hl)this.L(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`,'good');
   u.loc=(c.kind==='hero'||c.tank||hl)?'pool':'cas';u.hex=null;u.sup=false;u.vet=false;u.broken=false;
   if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
@@ -351,7 +352,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   if(this.sewers&&this.sewers.includes(h)){this.sewers=this.sewers.filter(x=>x!==h);this.L(`El incendio destruye la entrada de cloaca de ${h}.`,'brk');}this.hm[h].blaze=1;if(this.hm[h].smoke){this.smokePool.push(this.hm[h].smoke);delete this.hm[h].smoke;}delete this.hm[h].fort;
   this.L(`¡Incendio en ${h}!`,'brk');
   for(const s of [OTHER[this.active],this.active]){for(const u of this.at(h,s)){const dest=NB[h].filter(x=>!this.impass(x));
-   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);this.eliminate(u);continue;}
+   if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);yield* this.eliminate(u);continue;}
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
   yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
@@ -367,7 +368,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   const a=yield this.ask(s,'sniper',`¡Francotirador! Elige una unidad ${R===2?'a 2 hexágonos o menos de':'en o adyacente a'} ${h} para dañarla.`,[{v:'no',label:'Ninguna'}].concat(cand.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex}))));
   if(a!=='no')yield* this.breakUnit(this.units[a],'francotirador');}
  // ---------- melé ----------
- *resolveMelees(){if(this.irr&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
+ *resolveMelees(){if((this.irr||this.sc.ssr.stal)&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;
   let h=hs[0];if(hs.length>1)h=yield this.ask(this.active,'meleeOrder','Elige qué melé se resuelve primero.',hs.map(x=>({v:x,label:'Melé en '+x,hex:x})));
   yield* this.melee(h);}}
  *melee(h){this.elimCause='melee';const act=this.active,ina=OTHER[act];this.L(`¡MELÉ en ${h}!`,'big');
@@ -395,7 +396,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   let losers;
   if(tot.A>tot.L)losers=['L'];else if(tot.L>tot.A)losers=['A'];
   else{const f=this.hm[h].fort;if((f==='bunker'||f==='pillbox')&&this.hm[h].lastSole){losers=[OTHER[this.hm[h].lastSole]];}else losers=['A','L'];}
-  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
+  this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');yield* this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
   if(dag&&this.at(h,this.pS).length)for(let i=0;i<dag;i++){yield* this.drawCard(this.pS);this.L(`${SIDENAME[this.pS]} roba una carta por la Daga.`,'good');}
   for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
    const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));

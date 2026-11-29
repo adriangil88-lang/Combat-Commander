@@ -1,4 +1,5 @@
 // Auditoría 6: rules.txt líneas 3400-4423 (eventos E67-E77, terreno T78-T99, fortificaciones F100-F106, índice)
+const RUNG=it=>{let d=it.next();while(!d.done)d=it.next('ok');};
 // Uso: node tools/audit_6.js   -> imprime FALLA id — mensaje por cada fallo y escribe /home/claude/out/audit_6.json
 const C=require('./harness.js');
 const CAT=C.CAT,CARDS=C.CARDS,NB=C.NB,ALLHEX=C.ALLHEX,hexDist=C.hexDist;
@@ -83,7 +84,7 @@ T('E70.opcional',()=>{const g=G();g.hm.F6.fort='wire';ev(g,'A','sappers',d=>'no'
 T('E70.una',()=>{const g=G();g.hm.F5.fort='mines';g.hm.F6.fort='wire';ev(g,'A','sappers',d=>'F5');eq(g.hm.F6.fort,'wire','solo una');});
 T('E70.enemigas',()=>{const g=G();sq(g,'L','F6');g.hm.F6.fort='wire';const qs=[];ev(g,'A','sappers',d=>'F6',qs);ok(!g.hm.F6.fort,'puede retirar cualquier marcador del mapa (también bajo unidades enemigas)');});
 // E71 Scrounge
-function casWpn(g,side,name){const o=sq(g,side,'M5');const w=W(g,name,o);g.eliminate(o);return w;}
+function casWpn(g,side,name){const o=sq(g,side,'M5');const w=W(g,name,o);RUNG(g.eliminate(o));return w;}
 T('E71.a',()=>{const g=G();const w=casWpn(g,'L','LMG');ok(g.P.L.casW.includes(w.id),'en pista de bajas');const a=sq(g,'A','F5');const qs=[];
  ev(g,'A','scrounge',d=>d.kind==='evWpn'?w.id:d.kind==='evUnit'?a.id:undefined,qs);
  eq(a.wpn,w.id,'unidad sin arma la recibe');eq(w.loc,'unit');eq(w.side,'A','pasa al control del receptor');ok(!g.P.L.casW.includes(w.id),'sale de la pista');});
@@ -126,7 +127,7 @@ T('E75.alcance-mando',()=>{const {g,a,w,e}=mgSetup();const r=g.wst(w).r;if(5+r+1
 T('E75.solo-enemigos',()=>{const {g}=mgSetup();const f=sq(g,'A','F7');const qs=[];ev(g,'A','suppressing fire',null,qs);ok(!qs[0]||!qs[0].opts.some(o=>o.unit===f.id),'solo enemigas');});
 T('E75.agua',()=>{const {g,a,e}=mgSetup();setT(g,'F5',{t:'Marsh'});const qs=[];ev(g,'A','suppressing fire',null,qs);probe['E75.agua']=qs.length?'el evento sí ofrece objetivos para una MG situada en un hex Marsh (el libro prohíbe DISPARAR armas desde Marsh [T89], pero E75 no es un ataque de fuego)':'no ofrece objetivos';});
 // E76 Walking Wounded
-function casUnit(g,side,name,hex){const u=sq(g,side,hex||'M5',name);g.eliminate(u);return u;}
+function casUnit(g,side,name,hex){const u=sq(g,side,hex||'M5',name);RUNG(g.eliminate(u));return u;}
 T('E76.a',()=>{const g=G();const u=casUnit(g,'L');randHex(g,'A','F5');const n=g.P.L.cas.length;
  ev(g,'A','walking wounded',d=>d.kind==='evUnit'?u.id:d.kind==='evHex'?'F5':undefined);
  eq(u.loc,'map');eq(u.hex,'F5');ok(u.broken,'entra rota');eq(g.P.L.cas.length,n-1,'sale de la pista de bajas');});
@@ -196,7 +197,7 @@ T('T82.a',()=>{const g=G();setT(g,'F5',{t:'Building'});const u=sq(g,'A','F4');eq
 T('T82.objetivo-multihex',()=>{const g=G();setT(g,'F5',{t:'Building',bg:'X',obj:1});setT(g,'F6',{t:'Building',bg:'X'});g.B.objHex[1]='F5';g.objCtl={};
  const u=sq(g,'A','F6');g.updateControl();eq(g.objCtl[1],'A','un edificio de varios hexes es el objetivo entero');
  const l=sq(g,'L','F5');g.updateControl();eq(g.objCtl[1],'A','con ambos bandos presentes mantiene control (no cambia)');
- g.eliminate(u);g.updateControl();});
+ RUNG(g.eliminate(u));g.updateControl();});
 T('T82.objetivo-multihex-otro-bando',()=>{const g=G();setT(g,'F5',{t:'Building',bg:'X',obj:1});setT(g,'F6',{t:'Building',bg:'X'});setT(g,'F7',{t:'Building',bg:'Y'});g.B.objHex[1]='F5';g.objCtl={1:'A'};
  const l=sq(g,'L','F6');g.updateControl();eq(g.objCtl[1],'L','el enemigo sola en otro hex del edificio lo toma');
  const m=sq(g,'A','F7');g.updateControl();eq(g.objCtl[1],'L','edificio distinto (bg Y) no cuenta');});

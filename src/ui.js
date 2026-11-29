@@ -185,7 +185,7 @@ function renderCounters(){const g=UI.g,d=UI.dec;const L=$('#ctrs');let s='';cons
   if(g.hctl&&g.hctl[h])s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:${g.hctl[h]==='A'?'#555':'#a33'};color:#fff">Control ${g.sc.ssr.hexCtl.vp} PV</div>`;
   if(g.hm[h].rub)s+=`<div class="mk lbl" style="left:${x-30}px;top:${y-6}px;background:#8a7a6a;color:#fff">Escombros</div>`;
   if(g.prf&&g.prf.includes(h))s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:#2f6f8f;color:#fff">Pre-Reg.</div>`;
-  if(g.irr&&g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
+  if(g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
   if(hm.blaze)s+=`<img class="mk" src="${IMAGES.m_blaze}" style="left:${x-24}px;top:${y-24}px;width:48px">`;
   const ob=g.B.h[h].obj;if(ob&&g.objCtl[ob]){const nat=g.P[g.objCtl[ob]].nat;s+=`<div class="ctl" style="left:${x+22}px;top:${y+20}px;background:${NATCOL[nat]}">${ob}</div>`;}
   const us=g.at(h);if(!us.length)continue;

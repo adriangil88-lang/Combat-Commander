@@ -80,7 +80,7 @@ Object.assign(Game.prototype,{
   this.L(`${this.uname(u)} en ${u.hex} se dispersa y es sustituida por ${esName('P:'+b)} (dañada).`,'brk');
   u.k='P:'+b;u.broken=true;return true;},
  // ---- Melé irregular (R5) ----
- inMelee(h){return !!h&&this.irr&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
+ inMelee(h){return !!h&&(this.irr||this.sc.ssr.stal)&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
  // ---- Cloacas (R6) ----
  sightZoneHexes(z){const B=this.B;const ok=h=>!this.impass(h)&&!this.isWater(h);const bl=h=>B.h[h].t==='Building';const isObj=h=>!!B.h[h].obj;
   if(z==='bldgNoObj')return ALLHEX.filter(h=>ok(h)&&bl(h)&&!isObj(h));

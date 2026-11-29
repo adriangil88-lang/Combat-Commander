@@ -408,7 +408,7 @@ Object.assign(Game.prototype,{
   if(l.ok||!p.w||!this.sc.ssr.mortarSpotter)return l;const w=this.wpns[p.w];if(w.k!=='G:Light Mortar')return l;
   const sp=this.onMap(w.side).find(u=>u.k===this.sc.ssr.mortarSpotter&&!u.broken);return sp?this.los(sp.hex,h):l;},
 
- canHit(p,h,smokeShot){const t=this.pStat(p);if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
+ canHit(p,h,smokeShot){const t=this.pStat(p);if(this.sc.ssr.stal&&this.inMelee(t.hex))return false;if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
   if(p.w&&this.wpns[p.w].pzf&&this.hexCover(h)<2)return false;
   if(!smokeShot&&!this.enemyIn(h,this.units[p.u].side))return false;
   if(!p.w&&!CAT[this.units[p.u].k].tank){const es=this.at(h,OTHER[this.units[p.u].side]);if(es.length&&es.every(x=>CAT[x.k].tank))return false;}return this.spotLos(p,h).ok;},

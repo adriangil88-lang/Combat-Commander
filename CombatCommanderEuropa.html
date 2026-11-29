@@ -2211,7 +2211,7 @@ Object.assign(Game.prototype,{
   if(l.ok||!p.w||!this.sc.ssr.mortarSpotter)return l;const w=this.wpns[p.w];if(w.k!=='G:Light Mortar')return l;
   const sp=this.onMap(w.side).find(u=>u.k===this.sc.ssr.mortarSpotter&&!u.broken);return sp?this.los(sp.hex,h):l;},
 
- canHit(p,h,smokeShot){const t=this.pStat(p);if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
+ canHit(p,h,smokeShot){const t=this.pStat(p);if(this.sc.ssr.stal&&this.inMelee(t.hex))return false;if(this.irr&&(this.inMelee(t.hex)||this.inMelee(h)))return false;const d=hexDist(t.hex,h);if(d>t.r||d<(t.minr||0))return false;if(t.fp<=0&&!p.w)return false;
   if(p.w&&this.wpns[p.w].pzf&&this.hexCover(h)<2)return false;
   if(!smokeShot&&!this.enemyIn(h,this.units[p.u].side))return false;
   if(!p.w&&!CAT[this.units[p.u].k].tank){const es=this.at(h,OTHER[this.units[p.u].side]);if(es.length&&es.every(x=>CAT[x.k].tank))return false;}return this.spotLos(p,h).ok;},
@@ -2813,7 +2813,7 @@ Object.assign(Game.prototype,{
   this.L(`${this.uname(u)} en ${u.hex} se dispersa y es sustituida por ${esName('P:'+b)} (dañada).`,'brk');
   u.k='P:'+b;u.broken=true;return true;},
  // ---- Melé irregular (R5) ----
- inMelee(h){return !!h&&this.irr&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
+ inMelee(h){return !!h&&(this.irr||this.sc.ssr.stal)&&this.at(h,'A').length>0&&this.at(h,'L').length>0;},
  // ---- Cloacas (R6) ----
  sightZoneHexes(z){const B=this.B;const ok=h=>!this.impass(h)&&!this.isWater(h);const bl=h=>B.h[h].t==='Building';const isObj=h=>!!B.h[h].obj;
   if(z==='bldgNoObj')return ALLHEX.filter(h=>ok(h)&&bl(h)&&!isObj(h));
@@ -3604,7 +3604,7 @@ function renderCounters(){const g=UI.g,d=UI.dec;const L=$('#ctrs');let s='';cons
   if(g.hctl&&g.hctl[h])s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:${g.hctl[h]==='A'?'#555':'#a33'};color:#fff">Control ${g.sc.ssr.hexCtl.vp} PV</div>`;
   if(g.hm[h].rub)s+=`<div class="mk lbl" style="left:${x-30}px;top:${y-6}px;background:#8a7a6a;color:#fff">Escombros</div>`;
   if(g.prf&&g.prf.includes(h))s+=`<div class="mk lbl" style="left:${x-30}px;top:${y+26}px;background:#2f6f8f;color:#fff">Pre-Reg.</div>`;
-  if(g.irr&&g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
+  if(g.inMelee(h))s+=`<div class="mk lbl" style="left:${x-18}px;top:${y-6}px;background:#c8463c;color:#fff">MELÉ</div>`;
   if(hm.blaze)s+=`<img class="mk" src="${IMAGES.m_blaze}" style="left:${x-24}px;top:${y-24}px;width:48px">`;
   const ob=g.B.h[h].obj;if(ob&&g.objCtl[ob]){const nat=g.P[g.objCtl[ob]].nat;s+=`<div class="ctl" style="left:${x+22}px;top:${y+20}px;background:${NATCOL[nat]}">${ob}</div>`;}
   const us=g.at(h);if(!us.length)continue;
@@ -3902,7 +3902,7 @@ const HELP={
  stal_stack:{f:'stal',g:'fi dp',r:'Stalingrado',t:'Apilamiento sin límite',s:'No hay límite de apilamiento; cada figura por encima de 7 en un hex reduce en 1 su cobertura.'},
  stal_sniper:{f:'stal',g:'ev fi',r:'Stalingrado',t:'Francotirador urbano',s:'En entorno urbano el Francotirador tiene efectos aumentados (+2/+4).'},
  stal_sewer:{f:'stal',g:'mv',r:'Stalingrado',t:'Cloacas',s:'Las unidades rusas pueden moverse por las cloacas del escenario y salir por otra boca de cloaca.'},
- stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán',s:'En Stalingrado un hex en melé recibe un marcador de Melé y la melé solo se resuelve al comienzo del turno del jugador alemán: las unidades soviéticas asaltadas pueden marcharse antes y las adyacentes pueden Avanzar al hex para unirse a la lucha (fuente: reseña del Battle Pack #2; el texto íntegro de la regla no es público).'},
+ stal_melee:{f:'stal',g:'me',r:'Stalingrado',t:'Melé al inicio del turno alemán',s:'ST7.1 (errata FAQ): las unidades en un hex en melé no pueden activarse para disparar. En Stalingrado un hex en melé recibe un marcador de Melé y la melé solo se resuelve al comienzo del turno del jugador alemán: las unidades soviéticas asaltadas pueden marcharse antes y las adyacentes pueden Avanzar al hex para unirse a la lucha (fuente: reseña del Battle Pack #2; el texto íntegro de la regla no es público).'},
  gunEmpl:{f:'gunEmpl',g:'dp main',r:'47/147',t:'Emplazamientos de cañón',s:'Hay una ficha de objetivo oculta (A–Q) en cada búnker; su valor en PV se decide al azar y nadie lo ve. Se ignoran los objetivos impresos y los eventos de objetivos. El Eje pone una escuadra o equipo en cada búnker; el resto en las columnas A–G, y los líderes con una escuadra o equipo.'},
  preBombard:{f:'preBombard',g:'dp tm',r:'47/147',t:'Bombardeo previo',s:'Tras el despliegue del Eje se barajan ambos mazos y se roban 5 hexes de cada uno. Se destruyen los búnkeres de esos hexes y se rompen las unidades alemanas (todas en el 147) en ellos y en los hexes adyacentes.'},
  landing:{f:'landing',g:'dp',r:'47/147',t:'El desembarco',s:'Las unidades estadounidenses van a una bolsa. Se sacan 7 (47) o 12 (147) al azar y las colocas, una por hex, en los hexes de playa indicados.'},

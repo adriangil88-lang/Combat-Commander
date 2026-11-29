@@ -51,9 +51,8 @@ const RAND=(function(){
   U:{'Cpt Sitner':5,'Lt Esparza':4,'Lt Thomas':3,'Sgt Bergstrom':4,'Sgt Fuller':4,'Sgt Elkheart':3,'Sgt Goziak':3,'Cpl Jensen':2,'Cpl Twells':2,'Weapon Team+MMG':2,'Weapon Team+HMG':2,'Weapon Team+.50 cal MG':2,'Weapon Team+Light Mortar':2,'Weapon Team+Medium Mortar':2,'Weapon Team+Pack Howitzer':2,'Engineer Squad+Flamethrower':3,'Engineer Squad+Satchel Charge':2,'Paratroop Squad':2,'Elite Squad':2,'Line Squad':2,'Green Squad':1,'Radio:203mm':7,'Radio:155mm':7,'Radio:105mm':5,'Radio:81mm':5,'Radio:75mm':4},
   S:{'Cpt Egorov':4,'Lt Ostroumov':3,'Lt Bijak':3,'Sgt Pyotor':3,'Sgt Rodimtsev':3,'Sgt Kaminsky':2,'Cpl Anishchik':2,'Cpl Kutikov':2,'Cpl Denikin':2,'Weapon Team+LMG':2,'Weapon Team+MMG':2,'Weapon Team+HMG':2,'Weapon Team+.50 cal MG':2,'Weapon Team+Light Mortar':2,'Weapon Team+Medium Mortar':2,'Weapon Team+Infantry Gun':2,'Assault Squad+Flamethrower':3,'Assault Squad+Satchel Charge':2,'Guards Rifle Squad':2,'Guards SMG Squad':2,'Rifle Squad':1,'SMG Squad':1,'Militia Squad':1,'Radio:152mm':4,'Radio:122mm':4,'Radio:82mm':3,'Radio:76mm':2}};
  // OB de fortificaciones: [nombre, coste, [[ficha,n]...], familia de minas]
- const FORTOB=[['Defensas improvisadas',1,[['foxholes',3]],'fox'],['Defensas preparadas',2,[['foxholes',6]],'fox'],['Defensas extensas',3,[['foxholes',9]],'fox'],
-  ['Línea atrincherada improvisada',2,[['trench',3]],'tr'],['Línea atrincherada preparada',4,[['trench',7]],'tr'],['Línea atrincherada extensa',6,[['trench',10]],'tr'],
-  ['Alambradas',3,[['wire',10]],'wire'],['Posición fortificada',2,[['bunker',1],['trench',1]],'bk'],['Complejo de búnkeres',10,[['bunker',3],['trench',3],['wire',3],['mines',3]],'bk',8],
+ const FORTOB=[['Trincheras de comunicación (Entrenchments): 3 pozos de tirador',1,[['foxholes',3]],'fox'],['Línea de trincheras: 3 trincheras',2,[['trench',3]],'tr'],
+  ['Alambrada: 9 alambradas',3,[['wire',9]],'wire'],['Posición fuerte: búnker + trinchera',2,[['bunker',1],['trench',1]],'bk'],['Complejo de búnkeres: 3 × búnker + trinchera + alambrada + minas (PF 8)',10,[['bunker',3],['trench',3],['wire',3],['mines',3]],'bc',8],
   ['Campo de minas improvisado (PF 6)',6,[['mines',10]],'mine',6],['Campo de minas preparado (PF 7)',9,[['mines',10]],'mine',7],['Campo de minas extenso (PF 8)',12,[['mines',10]],'mine',8]];
  const NATN={G:'Alemania',U:'EE. UU.',S:'URSS'};
  const SZ=['compañía','destacamento','sección'];
@@ -102,8 +101,8 @@ const RAND=(function(){
   // EA9 fortificaciones
   const def=vp>0?'A':vp<0?'L':null;let ssr={};
   if(def){let bud=Math.abs(vp);const have={};const fobs=def==='A'?obA:obL;let mineV=0;
-   const avail=()=>FORTOB.filter(f=>f[1]<=bud&&!have[f[3]]&&(!f[4]||!mineV||mineV===f[4]));
-   for(let n=0;n<4;n++){const av=avail();if(!av.length)break;const f=av[Math.floor(r()*av.length)];bud-=f[1];have[f[3]]=1;
+   const avail=()=>FORTOB.filter(f=>f[1]<=bud&&(!f[4]||!mineV||mineV===f[4]));
+   for(;;){const av=avail();if(!av.length||Math.random()<0.25)break;const f=av[Math.floor(r()*av.length)];bud-=f[1];have[f[3]]=1;
      if(f[4])mineV=f[4];
      for(const [k,c] of f[2]){const ex=fobs.find(x=>x[0]===k);if(ex)ex[1]+=c;else fobs.push([k,c]);}
      notes.push(`${def==='A'?'Eje':'Aliados'}: fortificaciones: ${f[0]} (${f[1]} PV).`);}

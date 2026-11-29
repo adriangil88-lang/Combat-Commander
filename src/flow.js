@@ -632,7 +632,7 @@ Object.assign(Game.prototype,{
    yield* this.reactToMove(s,g,n,ctx,false);
   }},
  noExitFor(s){const n=this.sc.ssr.noExit;if(!n)return false;if(this.sc.ssr.noExitLift===s&&this.reinfSlot&&this.time>=this.reinfSlot)return false;return n===s||n==='both';},
- *exitUnitG(u){const s=u.side;if(this.noExitFor(s)){this.exitUnit(u);return;}
+ *exitUnitG(u){const s=u.side;if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))yield* this.info(['A','L'],`ACCIÓN AUTOMÁTICA DEL MOTOR:\n${esName(u.k)} sale del mapa y vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de honor).`);if(this.noExitFor(s)){this.exitUnit(u);return;}
   const sl=[];for(let t=this.time+1;t<=12;t++)sl.push({v:t,label:'Casilla '+t});
   const t=sl.length?yield this.ask(s,'exitSlot',`${esName(u.k)} sale del mapa: ¿en qué casilla del marcador de tiempo volverá como refuerzo?`,sl):12;this.exitUnit(u,t);},
  exitUnit(u,slot){const s=u.side;const xh=u.hex;const v=this.vpVal(u)*(this.chitDouble('W',s)&&(!this.sc.ssr.evasion||s==='A')?2:1)*(this.sc.ssr.lifeline&&s==='L'&&this.sc.ssr.lifeline.includes(xh)?2:1);

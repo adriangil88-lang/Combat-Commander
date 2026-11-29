@@ -5,7 +5,7 @@ Object.assign(Game.prototype,{
   this.lastEvent={side:s,card:c,ev};
   this.L(`EVENTO para ${SIDENAME[s]}: ${EVES[ev]||ev}${ev==='breeze'?' (dirección '+cd.dir+')':''}.`,'event');
   yield* this.runEvent(s,ev,cd);
-  yield* this.resolveMelees();this.updateControl();},
+  yield* this.resolveMelees();yield* this.updateControlG();},
  noFortEvent(){if(this.sc.ssr.frozen){this.L('Ultracongelados: el evento no tiene efecto.');return true;}return false;},
  closest(h,list,hexOf){let bd=99,res=[];for(const x of list){const d=hexDist(h,hexOf(x));if(d<bd){bd=d;res=[x];}else if(d===bd)res.push(x);}return res;},
  *runEvent(s,ev,cd){const o=OTHER[s];const P=this.P[s];
@@ -108,7 +108,7 @@ Object.assign(Game.prototype,{
   else{const dh=new Set(this.deployHexes(s,{}));hs=ALLHEX.filter(h=>dh.has(h)&&!this.impass(h)&&!this.at(h).length&&this.hexCover(h)>=1);}
   hs=hs.filter(h=>this.figIn(h,s)+this.fig(u)<=this.STK);if(!hs.length){this.L('No hay dónde colocarla.');return;}
   const h=hs.length===1?hs[0]:yield this.ask(s,'supportHex',`Coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''}.`,hs.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');this.updateControl();}
+  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
 });
 // ===== Reglas especiales de Paracaidistas =====
 Object.assign(Game.prototype,{
@@ -131,7 +131,7 @@ Object.assign(Game.prototype,{
    if(this.hm[h].fort==='mines'||this.enemyIn(h,s)||this.impass(h)){this.L(`${esName(u.k)} cae en ${h} (minas o enemigos) y queda eliminado.`,'elim');this.place(u,h);this.eliminate(u);continue;}
    this.place(u,h);const s1=CARDS[c1].w+CARDS[c1].c,s2=CARDS[c2].w+CARDS[c2].c;
    if(s1%2&&s2%2){u.broken=true;this.L(`${esName(u.k)} llega desorganizado a ${h}.`);}else if(!(s1%2)&&!(s2%2)){u.sup=true;this.L(`${esName(u.k)} llega intimidado a ${h}.`);}else this.L(`${esName(u.k)} se despliega en ${h}.`);}
-  this.reshuffle('A');this.reshuffle('L');this.updateControl();},
+  this.reshuffle('A');this.reshuffle('L');yield* this.updateControlG();},
  *revealQuiet(s){const P=this.P[s];if(!P.deck.length)this.reshuffle(s);const c=P.deck.pop();P.disc.push(c);return c;},
  drawIta(){if(!this.itaDeck||!this.itaDeck.length){this.itaDeck=this.shuffle(Object.keys(CARDS).filter(k=>CARDS[k].nat==='I'));}return this.itaDeck.pop();},
  *paraLandGroup(x,us){ // 86: aterrizaje con el mazo italiano; el Líder cae en el hex amigo más cercano sin Líder
@@ -148,5 +148,5 @@ Object.assign(Game.prototype,{
    this.place(u,h);u.broken=br;this.L(`${esName(u.k)} cae en ${h}${br?', desorganizado':''}.`);}
   for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];const cand=this.onMap(s).filter(u=>!u.wpn&&!this.isLeader(u));if(!cand.length)continue;
    const v=yield this.ask(s,'deployW',`¿Qué unidad lleva ${esName(w.k)}?`,cand.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{wpn:w.id,deploy:true});const u=this.units[v];u.wpn=w.id;w.unit=u.id;w.loc='unit';}
-  this.reshuffle(s);this.updateControl();}
+  this.reshuffle(s);yield* this.updateControlG();}
 });

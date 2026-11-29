@@ -92,9 +92,9 @@ Object.assign(Game.prototype,{
     this.reshuffle('A');this.reshuffle('L');this.L('Bombardeo matutino: diez cráteres (pozos de tirador) en hexágonos al azar.');}}
   for(const s of ['L','A'])yield* this.deploySide(s,true);
   this.cellsLive=true;this.cellBase=new Set();for(const c of (this.cells||[]))for(const u of this.onMap('A'))if(u.hex===c.hex||NB[c.hex].includes(u.hex))this.cellBase.add(c.hex+'|'+u.id);/* el despliegue no cuenta como «entrar» */
-  if(sc.control==='deploy'){this.updateControl();}
+  if(sc.control==='deploy'){yield* this.updateControlG();}
   if(sc.ssr.frozen){const ws=Object.values(this.wpns).filter(w=>w.side==='A'&&w.loc==='unit');const w=ws[Math.floor(this.rand()*ws.length)];if(w){w.broken=true;this.L(`Ultracongelados: ${esName(w.k)} empieza averiada.`);}}
-  this.updateControl();
+  yield* this.updateControlG();
   // cartas iniciales
   const sc2=Object.assign({},sc.ssr.startCard||{},this.startCards||{});
   for(const s of ['A','L']){const P=this.P[s];const want=[].concat(sc2[s]||[]);
@@ -111,7 +111,7 @@ Object.assign(Game.prototype,{
   const area=new Set();for(const h of hx){area.add(h);for(const n of NB[h])area.add(n);}
   for(const h of hx)if(this.hm[h].fort==='bunker'){delete this.hm[h].fort;this.L(`El búnker de ${h} es destruido por el bombardeo.`,'elim');}
   for(const h of area)for(const u of this.at(h).slice())if((all||u.side==='A')&&u.loc==='map'&&!u.broken){yield* this.breakUnit(u);}
-  this.updateControl();},
+  yield* this.updateControlG();},
  *landing(items){const ss=this.sc.ssr.landing;this.toDeploy.L=this.toDeploy.L.filter(i=>!i.u);const cup=this.shuffle(items.filter(i=>i.u).map(i=>i.u));this.landCup=cup;for(const id of cup)this.units[id].loc='cup';
   this.L(`EL DESEMBARCO: las unidades estadounidenses se meten en una bolsa; se sacan ${ss.n} al azar y se colocan en las playas.`,'act');yield* this.info(['L'],`EL DESEMBARCO: se sacan ${ss.n} unidades al azar de la bolsa y las colocas en los hexes de playa.`);
   yield* this.landDraw('L',Math.min(ss.n,cup.length));yield* this.scaleCliff('L');},
@@ -122,7 +122,7 @@ Object.assign(Game.prototype,{
    const us=[...new Set(pr.map(p=>p[0]))];const uid=us.length===1?us[0].id:yield this.ask(s,'cliffUnit','Escalada: elige una unidad en la base del acantilado para que avance a lo alto.',us.map(x=>({v:x.id,label:`${this.uname(x)} en ${x.hex}`,unit:x.id,hex:x.hex})));
    const u=this.units[uid],ds=pr.filter(p=>p[0]===u).map(p=>p[1]);const d=ds.length===1?ds[0]:yield this.ask(s,'cliffHex',`¿A qué hex de lo alto del acantilado avanza ${this.uname(u)}?`,ds.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
    this.L(`${this.uname(u)} escala el acantilado de ${u.hex} a ${d}.`,'move');this.place(u,d);}
-  yield* this.landDraw(s,n);this.updateControl();yield* this.resolveMelees();},
+  yield* this.landDraw(s,n);yield* this.updateControlG();yield* this.resolveMelees();},
  *waveAsk(s,msg,pool){const o=pool.map(it=>({v:it.u||it.w,label:it.u?this.uname(this.units[it.u]):esName(this.wpns[it.w].k)}));const v=o.length===1?o[0].v:yield this.ask(s,'waveSel',msg,o);return pool.find(it=>(it.u||it.w)===v);},
  *waveSetup(s,items){const ss=this.sc.ssr.waveSpec||{};const kd=it=>it.u?CAT[this.units[it.u].k].kind:'weapon';const isTank=it=>it.u&&CAT[this.units[it.u].k].tank;
   const pool=k=>items.filter(it=>!it._wv&&kd(it)===k&&!isTank(it)&&!(it.u&&this.units[it.u].o&&this.units[it.u].o.at)&&!(it.w&&this.wpns[it.w].o&&this.wpns[it.w].o.hex));const taken=[];
@@ -136,7 +136,7 @@ Object.assign(Game.prototype,{
   this.toDeploy[s]=this.toDeploy[s].filter(it=>!taken.includes(it));},
  *smokeBarrage(s){this.L('CORTINA DE HUMO: 10 hexes al azar.','act');yield* this.info([s],'CORTINA DE HUMO: se ponen marcadores de Humo en 10 hexes al azar con tu mazo de Destino.');for(let i=0;i<10;i++){const h=yield* this.randomHex(s);this.putSmoke(h);}this.reshuffle(s);},
  *creepBarrage(){const tgt=ALLHEX.filter(h=>this.at(h,'A').length);this.L('BARRERA RODANTE: tirada de Impacto de Artillería de 12 FP contra cada hex ocupado por el Eje (sin disparadores de dados).','fire');yield* this.info(['A','L'],`BARRERA RODANTE: impacto de 12 FP sobre ${tgt.length} hexes ocupados por el Eje. Si el ataque supera el doble de la defensa, la unidad queda KO y vuelve en la casilla 4 del Registro de Tiempo.`);this.inTrig++;try{for(const x of tgt){if(!this.at(x,'A').length)continue;const ro=yield* this.roll('L','barrera rodante en '+x,{noTrig:true});const tot=12+ro.sum+(this.B.h[x].t==='Woods'?2:0);this.L(`Barrera en ${x}: 12 + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[],creep:true});}}finally{this.inTrig--;}
-  for(const s of ['A','L'])this.reshuffle(s);this.updateControl();},
+  for(const s of ['A','L'])this.reshuffle(s);yield* this.updateControlG();},
  deployHexes(s,item){const D=this.sc.deploy[s];const sc=this.sc;
   let hs=ALLHEX.filter(h=>!this.impass(h));
   if(D.hexes)hs=hs.filter(h=>D.hexes.some(x=>x===h||adj(x,h)));
@@ -231,7 +231,7 @@ Object.assign(Game.prototype,{
   if(D.paraDrop&&!late){yield* this.paraDrop(s,items);return;}
   if(this.sc.ssr.paraLand&&s==='A'&&!late){const us=items.filter(i=>i.u&&this.units[i.u].loc!=='time').map(i=>this.units[i.u]);const sq=us.filter(u=>!this.isLeader(u));
    for(const it of items.filter(i=>i.w)){const w=this.wpns[it.w];const c=sq.filter(u=>!u.wpn);if(!c.length)continue;const v=c.length===1?c[0].id:yield this.ask(s,'deployW',`Despliegue: ¿qué unidad lleva ${esName(w.k)}? (antes de aterrizar)`,c.map(u=>({v:u.id,label:this.uname(u),unit:u.id})),{wpn:w.id,deploy:true});const u=this.units[v];u.wpn=w.id;w.unit=u.id;w.loc='unit';}
-   yield* this.paraLandGroup(s,us);this.toDeploy[s]=this.toDeploy[s].filter(i=>!(i.u||i.w)||(i.u&&this.units[i.u].loc==='time')||(i.w&&this.wpns[i.w].loc==='timew'));this.updateControl();return;}
+   yield* this.paraLandGroup(s,us);this.toDeploy[s]=this.toDeploy[s].filter(i=>!(i.u||i.w)||(i.u&&this.units[i.u].loc==='time')||(i.w&&this.wpns[i.w].loc==='timew'));yield* this.updateControlG();return;}
   if(D.random&&!late){for(const it of items.filter(i=>i.u)){const u=this.units[it.u];for(let k=0;k<20;k++){const h=yield* this.randomHexQuiet(s);const opts=[h,...NB[h]].filter(x=>!this.impass(x)&&this.figIn(x,s)+this.fig(u)<=this.STK);
      if(opts.length){this.place(u,opts[Math.floor(this.rand()*opts.length)]);break;}}}
    this.L(s==='L'&&this.pS===s?'Los partisanos se despliegan en o junto a un hexágono al azar por unidad.':'Los soviéticos se despliegan al azar.');this.reshuffle(s);}
@@ -255,7 +255,7 @@ Object.assign(Game.prototype,{
   for(const it of items.filter(i=>i.fort)){if(it.o.sherman){if(this.shermanHex)this.hm[this.shermanHex].fort='bunker';continue;}
    const hs=this.deployHexes(s,it);if(!hs.length)continue;
    const h=yield this.ask(s,'deployF',`Despliegue: coloca ${FORTES[it.fort].toLowerCase()}.`,hs.map(h=>({v:h,label:h,hex:h})),{fort:it.fort,deploy:true});this.hm[h].fort=it.fort;}
-  this.updateControl();},
+  yield* this.updateControlG();},
  *rattenDeploy(){ // Rattenkrieg (40): 24 hexes de Escombros y Grupos en o junto a hexes aleatorios
   const rub=[];for(const x of ['A','L'])for(let i=0;i<12;i++){const h=yield* this.randomHexQuiet(x);if(!rub.includes(h)){rub.push(h);this.hm[h].ratRubble=1;}}
   this.L(`Rattenkrieg: marcadores de Escombros en ${rub.length} hexes aleatorios (${rub.join(', ')}).`);
@@ -286,7 +286,7 @@ Object.assign(Game.prototype,{
   if(this.sc.ssr.ordersByLeaders===s){P.orders=this.onMap(s).filter(u=>CAT[u.k].kind==='leader').length;}this.P.A.rr=false;this.P.L.rr=false;this.P.A.opAct=new Set();this.P.L.opAct=new Set();this.P.A.opUsed=new Set();this.P.L.opUsed=new Set();
   for(const u of Object.values(this.units))u.act=false;
   this.L(`— Turno ${this.turnNo}: ${SIDENAME[s]} (${NATNAME[P.nat]}) —`,'turn');
-  if(this.irr&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}this.updateControl();} // R5.2: las melés se resuelven al inicio del turno del Eje
+  if(this.irr&&s==='A'){this.meleeNow=true;try{yield* this.resolveMelees();}finally{this.meleeNow=false;}yield* this.updateControlG();} // R5.2: las melés se resuelven al inicio del turno del Eje
   let passed=false;
   for(;;){if(P.ordersUsed>=P.orders)break;
    const opts=[];for(const c of P.hand){const o=CARDS[c].ord;const why=this.orderLegal(s,o);opts.push({v:'o:'+c,card:c,label:`${ORDES[o]}`,disabled:why!==true,why:why===true?'':why});if(this.sc.ssr.mob===s&&o==='confuse'&&!opts.some(x=>x.v.startsWith('m:'))&&P.hand.filter(k=>CARDS[k].ord==='confuse').length>=2&&this.orderLegal(s,'advance')===true)opts.push({v:'m:'+c,card:c,label:'Avance (Turba: 2 Confusiones en el mando)'});
@@ -311,11 +311,11 @@ Object.assign(Game.prototype,{
     continue;}
    if(typeof a==='string'&&a.startsWith('dropW:')){const w=this.wpns[a.slice(6)];if(w&&w.loc==='unit'){const u=this.units[w.unit];this.L(`${SIDENAME[s]} elimina voluntariamente ${esName(w.k)} de ${esName(u.k)}.`,'minor');this.elimWpn(w);}continue;}
    if(a==='heroMove'||a==='heroFire'){this.heroUsed=true;this.heroOnly=this.onMap(s).find(u=>CAT[u.k].kind==='hero').id;this.L(`Medalla de Honor: orden gratuita para ${esName(this.units[this.heroOnly].k)}.`,'order');
-    try{yield* this.doOrder(s,a==='heroMove'?'move':'fire');}finally{this.heroOnly=null;}yield* this.resolveMelees();this.updateControl();continue;}
-   if(a.startsWith('m:')){const cs=P.hand.filter(k=>CARDS[k].ord==='confuse').slice(0,2);if(cs.length<2)continue;for(const k of cs)this.playCard(s,k);P.ordersUsed++;this.L(`${SIDENAME[s]} juega 2 Confusiones en el mando a la vez como una orden de Avance (Turba).`,'order');this.noMeleeAdv=true;try{yield* this.doOrder(s,'advance');}finally{this.noMeleeAdv=false;}yield* this.resolveMelees();this.updateControl();continue;}
+    try{yield* this.doOrder(s,a==='heroMove'?'move':'fire');}finally{this.heroOnly=null;}yield* this.resolveMelees();yield* this.updateControlG();continue;}
+   if(a.startsWith('m:')){const cs=P.hand.filter(k=>CARDS[k].ord==='confuse').slice(0,2);if(cs.length<2)continue;for(const k of cs)this.playCard(s,k);P.ordersUsed++;this.L(`${SIDENAME[s]} juega 2 Confusiones en el mando a la vez como una orden de Avance (Turba).`,'order');this.noMeleeAdv=true;try{yield* this.doOrder(s,'advance');}finally{this.noMeleeAdv=false;}yield* this.resolveMelees();yield* this.updateControlG();continue;}
    const c=a.slice(2);const o=a.startsWith('r:')?'advance':CARDS[c].ord;if(this.orderLegal(s,o)!==true)continue;
    this.playCard(s,c);P.ordersUsed++;this.L(`${SIDENAME[s]} juega la orden ${ORDES[o]} (${c}).`,'order');
-   yield* this.doOrder(s,o);yield* this.resolveMelees();this.updateControl();}
+   yield* this.doOrder(s,o);yield* this.resolveMelees();yield* this.updateControlG();}
   yield* this.stacking();
   {const da=this.sc.ssr.discardAny&&this.sc.ssr.discardAny[s];
    if(da&&P.ordersUsed>0&&P.hand.length){const sel=yield this.ask(s,'discard',`Regla especial: puedes descartar hasta ${da} carta(s) aunque hayas dado órdenes.`,P.hand.map(c=>({v:c,card:c,label:this.cardName(c)})),{multi:{min:0,max:Math.min(da,P.hand.length)}});
@@ -626,7 +626,7 @@ Object.assign(Game.prototype,{
    const tf=this.hm[here].fort,tt=this.hm[n].fort;g.trenchMove=(tf==='trench'&&['trench','bunker','pillbox'].includes(tt))||(tt==='trench'&&['bunker','pillbox'].includes(tf));if(this.sc.ssr.beachhead){const ct=x=>this.B.h[x].t==='CTrench',fs=['trench','bunker','pillbox'];if((ct(here)&&(ct(n)||fs.includes(tt)))||(ct(n)&&fs.includes(tf)))g.trenchMove=true;}/* N7.4 */
    for(const u of g.us)u.hex=n;g.spent+=cost;moved=true;if(this.B.h[n].road)g.road=true;
    this.L(`${g.us.map(u=>esName(u.k)).join(', ')} entra en ${n} (${g.spent} PM gastados).`,'move');
-   this.updateControl();
+   yield* this.updateControlG();
    if(this.hm[n].fort==='wire'||startWire||this.enemyIn(n,s))g.stop=true;
    if(this.hm[n].fort==='mines')yield* this.mineAttack(g.us,n);
    yield* this.reactToMove(s,g,n,ctx,false);
@@ -705,7 +705,7 @@ Object.assign(Game.prototype,{
    const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack(grp,from);grp=grp.filter(x=>x.loc==='map');
    for(const x of grp)x.hex=h;movedAny=true;this.L(`${grp.map(x=>esName(x.k)).join(', ')} avanza a ${h}.`,'move');
    if(this.hm[h].fort==='mines')yield* this.mineAttack(grp,h);
-   if(!this.enemyIn(h,s))this.updateControl();
+   if(!this.enemyIn(h,s))yield* this.updateControlG();
    yield* this.reactToMove(s,{us:grp,spent:0},h,ctx,true);}
  },
  // ---------------- recuperar / retirada ----------------
@@ -738,7 +738,7 @@ Object.assign(Game.prototype,{
   if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');this.eliminate(u);return;}
   const h=good.length===1?good[0]:yield this.ask(s,'retreat',`${esName(u.k)} se retira (${n-i} hexágono(s) restantes): elige el hexágono.`,good.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
   const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack([u],from);if(u.loc!=='map')return;
-  u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);this.updateControl();}},
+  u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);yield* this.updateControlG();}},
  // ---------------- artillería ----------------
  *orderArtillery(s){const P=this.P[s];const r=P.radio;let star=false;
   if(this.sc.ssr.nightBP&&!this.sc.ssr.noStar){star=!r?true:(yield this.ask(s,'starOrArt','De noche: ¿pides una bengala o fuego de artillería con la radio?',[{v:'star',label:'Bengala'},{v:'art',label:'Artillería (radio)'}]))==='star';}

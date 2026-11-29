@@ -166,7 +166,14 @@ class Game{
  vp(){let x=0;if(this.hctl){for(const h in this.hctl){const V=this.hcVp?this.hcVp[h]:this.sc.ssr.hexCtl.vp;x+=this.hctl[h]==='A'?V:this.hctl[h]==='L'?-V:0;}}return this.vpx+this.objVal('A')-this.objVal('L')+x;}
  addVP(s,n,why){if(!n)return;this.vpx+=s==='A'?n:-n;this.L(`${SIDENAME[s]} gana ${n} PV${why?' ('+why+')':''}.`,'vp');}
  chitDouble(k,side){const cf=this.sc.ssr.chitFor;if(cf&&cf[k]&&side&&cf[k]!==side)return false;return this.chits.open.includes(k)||this.P.A.secret.includes(k)||this.P.L.secret.includes(k);}
-  updateControl(){this.checkCells();if(this.sc.ssr.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'){const q=this.at(w.hex,w.side).find(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero');if(q){w.loc='unit';w.unit=q.id;q.wpn=w.id;this.L(`${esName(q.k)} toma posesión del ${esName(w.k)} en ${w.hex}.`,'good');}}
+  autoPreview(){const out=[];const ss=this.sc.ssr;
+  if(this.cells&&this.cells.length&&this.cellsLive){const B=this.cellBase||new Set();for(const c of this.cells)if(this.onMap('A').some(u=>(u.hex===c.hex||NB[c.hex].includes(u.hex))&&!B.has(c.hex+'|'+u.id)))out.push(c.id==='Q'?`Una unidad del Eje está junto a la celda de ${c.hex}: se revela la celda de Mosley (+5 PV Eje) y el Tte. Romero llegará de refuerzo.`:`Una unidad del Eje está junto a la celda de ${c.hex}: se revela una celda señuelo (+1 PV Eje).`);}
+  if(ss.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'&&this.at(w.hex,w.side).some(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero'))out.push(`Un Equipo toma posesión del ${esName(w.k)} en ${w.hex}.`);
+  if(ss.screenSmoke)for(const h in ss.screenSmoke)if(this.hm[h].smoke&&NB[h].some(n=>this.at(n,'A').length))out.push(`Pantalla de ametralladoras: el Humo de ${h} se retira al ocupar el Eje un hex adyacente.`);
+  if(ss.casemate&&!this.inSetup)for(const cm of ss.casemate)if(!this.hm[cm.hex].fort&&!(this.cmBusted||{})[cm.hex])out.push(`Asalto a casamatas: el búnker de ${cm.hex} es eliminado; la ficha de objetivo ${cm.chit} vuelve a la bolsa y su dueño pierde 3 PV.`);
+  return out;}
+ *updateControlG(){const ev=this.autoPreview();if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));this.updateControl();}
+ updateControl(){this.checkCells();if(this.sc.ssr.fixedGun)for(const w of Object.values(this.wpns))if(w.loc==='drop'){const q=this.at(w.hex,w.side).find(x=>!x.wpn&&!CAT[x.k].tank&&CAT[x.k].kind!=='leader'&&CAT[x.k].kind!=='hero');if(q){w.loc='unit';w.unit=q.id;q.wpn=w.id;this.L(`${esName(q.k)} toma posesión del ${esName(w.k)} en ${w.hex}.`,'good');}}
  if(this.hctl)for(const h in this.hctl){const a=this.at(h,'A').length,l=this.at(h,'L').length;if(a&&!l)this.hctl[h]='A';else if(l&&!a)this.hctl[h]='L';}
  {const sm=this.sc.ssr.screenSmoke;if(sm)for(const h in sm)if(this.hm[h].smoke&&NB[h].some(n=>this.at(n,'A').length)){delete this.hm[h].smoke;this.L(`Pantalla de ametralladoras: el Humo de ${h} se retira al ocupar el Eje un hex adyacente.`,'good');}}
 if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.objHex[n]).length){G.rev=true;this.L(`Planeador ${n} (${this.B.objHex[n]}) examinado: vale ${OBJCHITS[G.chit].v} PV (ficha ${G.chit}).`,'obj');}}
@@ -263,8 +270,8 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
  endByVP(why){const all=this.vpx+this.objVal('A',true)-this.objVal('L',true);
   const sec=[...this.P.A.secret,...this.P.L.secret];if(sec.length)this.L(`Se revelan los objetivos secretos: ${sec.join(', ')}.`);
   const w=all>0?'A':all<0?'L':this.init;throw new GameOver(w,`${why}; PV finales ${all>0?'Eje +'+all:all<0?'Aliados +'+(-all):'empate (gana quien tiene la iniciativa)'}`);}
- *placeReinf(x,rs){if(this.sc.ssr.mosley&&x==='A'){const R=rs.find(u=>u.k==='I:Lt Romero');if(R){rs=rs.filter(u=>u!==R);const M=this.sc.ssr.mosley;const hs=M.prison.filter(h=>!this.impass(h)&&!this.enemyIn(h,'A'));if(hs.length){const h=yield this.ask('A','romeroPlace','El Tte. Romero entra: elige un hex bajo tu control dentro de los muros de la prisión.',hs.map(x=>({v:x,label:x,hex:x})),{unit:R.id});this.place(R,h);this.L(`El Tte. Romero entra en ${h}.`,'move');}else R.slot++;if(!rs.length){this.updateControl();return;}}}
-  if(this.sc.ssr.paraLand&&x==='A'){yield* this.paraLandGroup(x,rs);this.updateControl();return;}
+ *placeReinf(x,rs){if(this.sc.ssr.mosley&&x==='A'){const R=rs.find(u=>u.k==='I:Lt Romero');if(R){rs=rs.filter(u=>u!==R);const M=this.sc.ssr.mosley;const hs=M.prison.filter(h=>!this.impass(h)&&!this.enemyIn(h,'A'));if(hs.length){const h=yield this.ask('A','romeroPlace','El Tte. Romero entra: elige un hex bajo tu control dentro de los muros de la prisión.',hs.map(x=>({v:x,label:x,hex:x})),{unit:R.id});this.place(R,h);this.L(`El Tte. Romero entra en ${h}.`,'move');}else R.slot++;if(!rs.length){yield* this.updateControlG();return;}}}
+  if(this.sc.ssr.paraLand&&x==='A'){yield* this.paraLandGroup(x,rs);yield* this.updateControlG();return;}
   if(this.pS===x)return yield* this.placeReinfP(x,rs);
   // FAQ oficial 6.1.2: los refuerzos pueden entrar en un hex ocupado por el enemigo (la melé se resuelve al terminar el ¡Tiempo!)
   const hexes=ALLHEX.filter(h=>this.onEdge(h,x)&&!this.impass(h));
@@ -275,7 +282,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    if(!cand.length){continue;}
    const h=yield this.ask(x,'reinf',`Refuerzo: coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''} en tu borde.`,cand.map(h=>({v:h,label:h,hex:h})),{unit:u.id});
    this.place(u,h);this.L(`${SIDENAME[x]} recibe refuerzos: ${this.uname(u)} en ${h}.`);}
-  this.updateControl();}
+  yield* this.updateControlG();}
  figIn(h,s){return this.at(h,s).reduce((a,u)=>a+this.fig(u),0);}
  place(u,h){u.loc='map';delete u.deployedInto;u.hex=h;this.P[u.side].hadUnits=true;if(u.wpn)this.wpns[u.wpn].loc='unit';}
  *digIn(x){if(this.sc.ssr.frozen)return;for(;;){const cs=this.hasAct(x,'dig in');if(!cs.length)return;
@@ -346,7 +353,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const s of [OTHER[this.active],this.active]){for(const u of this.at(h,s)){const dest=NB[h].filter(x=>!this.impass(x));
    if(!dest.length){this.L(`${esName(u.k)} no puede huir del incendio.`);this.eliminate(u);continue;}
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
-  this.updateControl();yield* this.resolveMelees();}
+  yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
  *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
@@ -372,7 +379,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const s of [ina,act]){for(let i=0;i<amb[s];i++){const os=this.at(h,OTHER[s]);if(!os.length)break;
    const v=yield this.ask(OTHER[s],'ambushVictim','Emboscada: elige una de tus unidades en la melé para dañarla.',os.map(u=>({v:u.id,label:this.uname(u),unit:u.id})));yield* this.breakUnit(this.units[v],'emboscada');}}
   }finally{this.hold=false;}this.checkEnd();
-  if(!this.at(h,'A').length||!this.at(h,'L').length){this.updateControl();return;}
+  if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   const mfp=s=>this.at(h,s).reduce((a,u)=>{const t=this.st(u);return a+(CAT[u.k].tank?(u.broken?0:CAT[u.k].melee):t.fp+(t.box.includes('F')?1:0));},0);
   const tot={};
   let dag=0;const lock={};if(this.irr)for(const s of ['A','L'])lock[s]=mfp(s); // R5.2.2: PF fijada justo antes de la tirada partisana
@@ -383,7 +390,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    if(this.usn&&this.usn.h===s&&(yield this.ask(s,'usnUse',`Francotirador urbano (+${this.usn.v}): ¿lo entregas para sumarlo a esta melé?`,[{v:'no',label:'No'},{v:'yes',label:'Entregar (+'+this.usn.v+')'}]))==='yes'){bon2+=this.usn.v;this.L(`${SIDENAME[s]} entrega el Francotirador urbano: +${this.usn.v}.`,'act');this.usn=null;}
    const r=yield* this.roll(s,'melé',{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});tot[s]=f+r.sum+bon+bon2;
    this.L(`${SIDENAME[s]}: PF de melé ${f}${bon?' +'+bon:''} + ${r.sum} = ${tot[s]}.`);}
-  if(!this.at(h,'A').length||!this.at(h,'L').length){this.updateControl();return;}
+  if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   for(const s of ['A','L'])if(tot[s]===undefined){tot[s]=mfp(s);}
   let losers;
   if(tot.A>tot.L)losers=['L'];else if(tot.L>tot.A)losers=['A'];
@@ -394,5 +401,5 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));
    if(nq.length&&ok){const a=yield this.ask(s,'noq','Has ganado la melé: ¿jugar «Sin cuartel» para ganar 2 PV?',[{v:'yes',label:'Jugar Sin cuartel'},{v:'no',label:'No'}],{cards:nq});
     if(a==='yes'){this.playCard(s,nq[0]);this.addVP(s,2,'sin cuartel');}}}
-  this.updateControl();}
+  yield* this.updateControlG();}
 }

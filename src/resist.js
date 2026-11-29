@@ -63,7 +63,7 @@ Object.assign(Game.prototype,{
   const c=this.onMap(s).filter(u=>u.k===nm&&!u.broken&&!u.act);if(!c.length)return;
   const v=yield this.ask(s,'musterPick',`Reunir: elige la unidad (${esName(nm)}) que se sustituye por la siguiente más grande (${PUP[T]}).`,c.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{});
   const u=this.units[v];u.k='P:'+PUP[T];u.act=true;this.L(`${esName(nm)} de ${u.hex} se refuerza y pasa a ser ${esName(u.k)} (activada).`,'good');
-  this.updateControl();},
+  yield* this.updateControlG();},
  musterOk(s,type){const T=type[0].toUpperCase()+type.slice(1);return this.onMap(s).some(u=>u.k==='P:'+T&&!u.broken&&!u.act);},
  // ---- refuerzos por avistamiento (R1.5, R7.2.2) ----
  *placeReinfP(x,rs){const used=new Set();
@@ -72,7 +72,7 @@ Object.assign(Game.prototype,{
    const h=hs.length===1?hs[0]:yield this.ask(x,'reinf',`Refuerzo: coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''} en un marcador de avistamiento.`,hs.map(y=>({v:y,label:y,hex:y})),{unit:u.id});
    this.place(u,h);used.add(h);this.L(`${SIDENAME[x]} recibe refuerzos: ${this.uname(u)} en ${h}.`);
    this.sights.splice(this.sights.indexOf(h),1);} // R7.2.2: se retira un marcador de cada hexágono donde llega un refuerzo
-  this.updateControl();},
+  yield* this.updateControlG();},
  // ---- Moral de cerco (R3.2) ----
  pEncircle(u){const i=this.pForceDraw();const [t,b]=PFORCE[i-1];const c=CAT[u.k];const nb=CAT['P:'+b];const sizeOf=k=>({Gang:6,Band:5,Troop:4,Section:3,Crew:2}[k.replace('P:','')]||1);
   this.L(`Moral de cerco: carta de Fuerza PF-${i}; unidad inferior ${esName('P:'+b)}.`,'minor');
@@ -112,7 +112,7 @@ Object.assign(Game.prototype,{
    const dest=NB[from].filter(h=>!this.impass(h)&&!this.hm[h].blaze&&(a[0]!=='u'||this.figIn(h,s)+this.fig(this.units[a.slice(2)])<=this.STK));if(!dest.length)return true;
    const h=yield this.ask(s,'discHex','Discreción: elige el hexágono adyacente.',dest.map(y=>({v:y,label:y,hex:y})),{});
    if(a[0]==='u'){const u=this.units[a.slice(2)];this.moveSilent(u,h);}else{this.sights.splice(this.sights.indexOf(from),1);this.sights.push(h);}
-   this.L(`Discreción: ${a[0]==='u'?esName(this.units[a.slice(2)].k):'marcador de avistamiento'} pasa a ${h}.`,'good');this.updateControl();return true;}
+   this.L(`Discreción: ${a[0]==='u'?esName(this.units[a.slice(2)].k):'marcador de avistamiento'} pasa a ${h}.`,'good');yield* this.updateControlG();return true;}
   return false;},
  moveSilent(u,h){const c=u.hex;u.hex=h;if(u.wpn)this.wpns[u.wpn].hex=h;},
  // ---- Melé de Resistencia ----

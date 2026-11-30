@@ -4,6 +4,7 @@ import subprocess, json, os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pdf'))
 DOCS = [
  ('reglamento', 'Reglamento (Combat Commander: Europe)', 'Reglas'),
+ ('reglamento-pacifico', 'Reglamento (Combat Commander: Pacific)', 'Reglas'),
  ('reglas-bgg', 'Reglas — versión BGG (24 págs.)', 'Reglas'),
  ('resumen-reglas', 'Resumen de reglas (v2)', 'Hojas de ayuda'),
  ('hojas-ayuda', 'Hojas de ayuda del jugador', 'Hojas de ayuda'),

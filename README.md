@@ -7,6 +7,9 @@ Juego digital de *Combat Commander: Europe* (GMT) en **un único archivo HTML** 
 
 Sin conexión: al abrir la web (o instalarla como app) se descarga todo y aparece «✔ Instalación completa»; después funciona sin internet. También puedes descargar y abrir `CombatCommanderEuropa.html` en el navegador.
 
+## Combat Commander: Pacific (beta)
+`CombatCommanderPacifico.html` (menú en la portada). Motor derivado del de Europa: Japón vs Aliados, órdenes de Pacífico (Petición/Denegación de apoyo, Reconocer, Reanimar, Carga, Infiltrar), cuevas, colinas, noche, puntos de salida, eventos propios. Los escenarios son provisionales hasta disponer del Playbook. Guardados separados (`ccp_*`).
+
 ## Reconstruir
 ```
 python3 tools/bundle.py     # genera build/CombatCommanderEuropa.html (copiar a la raíz)

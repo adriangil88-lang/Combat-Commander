@@ -9,7 +9,7 @@ Instalación ATÓMICA: si falla la descarga de un archivo la versión nueva no s
 revalida en segundo plano con petición condicional (ETag), así una versión nueva llega en la siguiente apertura."""
 import os, re, sys, json
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
-files = ['CombatCommanderEuropa.html', 'icons/icon-192.png', 'icons/icon-512.png', 'index.html', 'manifest.webmanifest', 'offline-files.json']
+files = ['CombatCommanderEuropa.html', 'CombatCommanderPacifico.html', 'icons/icon-192.png', 'icons/icon-512.png', 'index.html', 'manifest.webmanifest', 'offline-files.json']
 missing = [f for f in files if f != 'offline-files.json' and not os.path.exists(f)]
 if missing: sys.exit('Faltan: %s' % missing)
 json.dump(files, open('offline-files.json', 'w'), indent=0)

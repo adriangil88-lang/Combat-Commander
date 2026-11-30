@@ -10,26 +10,32 @@ const AI=(function(){
  const VAL=(g,u)=>{const c=CAT[u.k];let v=c.kind==='squad'?2:c.kind==='team'?1:c.kind==='hero'?1:1+c.cmd*1.5;if(u.broken)v*=1.3;if(u.wpn)v+=1;return v;};
  function me(d){return d.side;}
  // parámetros aprendibles por rol (autojuego)
- const W0={att:{cov:0.6,covT:1.1,gw:6,appr:0.35,thr:0.12,fireK:2.2,moveM:0.6,moveT:0.6,pass:0.45,melee:0.45,advK:0.35},
-           def:{cov:1,covT:1.1,gw:2,appr:0,thr:0.12,fireK:2.2,moveM:0.35,moveT:0,pass:0.45,melee:0.45,advK:0.35}};
+ const W0={att:{cov:0.6,covT:1.1,gw:6,appr:0.35,thr:0.12,fireK:2.2,moveM:0.6,moveT:0.6,pass:0.45,melee:0.45,advK:0.35,objH:0.5,fut:0.2,sacBr:1,sacLd:0,rtCov:1.5,rtThr:0.2,rtLd:1},
+           def:{cov:1,covT:1.1,gw:2,appr:0,thr:0.12,fireK:2.2,moveM:0.35,moveT:0,pass:0.45,melee:0.45,advK:0.35,objH:1.2,fut:0.2,sacBr:1,sacLd:0,rtCov:1.5,rtThr:0.2,rtLd:1}};
  const clone=o=>JSON.parse(JSON.stringify(o));
  const WE=clone(W0);Object.assign(WE.att,{gw:3,fireK:1,moveM:0.3,pass:0.6,melee:0.3});Object.assign(WE.def,{fireK:1,moveM:0.2,pass:0.6});
- const WH=(typeof AIW_HARD!=='undefined'&&AIW_HARD)?AIW_HARD:W0;
+ const WH=(()=>{const b=(typeof AIW_HARD!=='undefined'&&AIW_HARD)?clone(AIW_HARD):clone(W0);for(const r of ['att','def'])for(const k in W0[r])if(b[r][k]===undefined)b[r][k]=W0[r][k];return b;})();
  // ---- aprendizaje en las partidas del jugador (nivel Difícil) ----
- const LSK='cce_ai_learn';let LRN=null,CAND=null;
- function lrnLoad(){if(LRN)return LRN;try{const j=JSON.parse(localStorage.getItem(LSK));if(j&&j.att&&j.def){LRN=j;return j;}}catch(e){}LRN={att:clone(WH.att),def:clone(WH.def),n:0,base:{att:null,def:null}};return LRN;}
- function lrnSave(){try{localStorage.setItem(LSK,JSON.stringify(LRN));}catch(e){}}
- function beginLearn(role){const L=lrnLoad();const c={};for(const k in L[role])c[k]=Math.max(0,L[role][k]*(1+(Math.random()-0.5)*0.3)+(L[role][k]===0?Math.random()*0.03:0));CAND=CAND||{};CAND[role]=c;}
- function endLearn(role,score){const L=lrnLoad();if(!CAND||!CAND[role])return;const c=CAND[role],b=L.base[role];
+ const LSK='cce_ai_learn';let LRNS={},CAND=null,EPR=null,LEVEL='mid';
+ const lsk=()=>LEVEL==='hard'?LSK:LSK+'_'+LEVEL;
+ const basePrior=()=>LEVEL==='hard'?WH:W0;
+ function lrnLoad(){const kk=lsk();if(LRNS[kk])return LRNS[kk];const B=basePrior();let L=null;try{const j=JSON.parse(localStorage.getItem(kk));if(j&&j.att&&j.def)L=j;}catch(e){}
+  if(!L)L={att:clone(B.att),def:clone(B.def),n:0,base:{att:null,def:null}};
+  for(const r of ['att','def'])for(const k in B[r])if(L[r][k]===undefined)L[r][k]=B[r][k];if(!L.opt)L.opt={};LRNS[kk]=L;return L;}
+ function lrnSave(){try{const L=LRNS[lsk()];const ks=Object.keys(L.opt);if(ks.length>3000){ks.sort((a,b)=>L.opt[a].n-L.opt[b].n);for(const k of ks.slice(0,ks.length-2500))delete L.opt[k];}localStorage.setItem(lsk(),JSON.stringify(L));}catch(e){}}
+ function beginLearn(role){const L=lrnLoad();const c={};for(const k in L[role])c[k]=Math.max(0,L[role][k]*(1+(Math.random()-0.5)*0.3)+(L[role][k]===0?Math.random()*0.03:0));CAND=CAND||{};CAND[role]=c;EPR=EPR||{};EPR[role]=[];}
+ function endLearn(role,score){const L=lrnLoad();
+  if(EPR&&EPR[role]){const rn=Math.max(0,Math.min(1,(score+0.3)/1.6));const seen={};for(const k of EPR[role]){if(seen[k])continue;seen[k]=1;const e=L.opt[k]||(L.opt[k]={m:0.5,n:0});e.n++;e.m+=(rn-e.m)/Math.min(e.n,40);}delete EPR[role];}
+  if(!CAND||!CAND[role]){lrnSave();return;}const c=CAND[role],b=L.base[role];
   if(b===null||b===undefined){L.base[role]=score;L[role]=c;}
   else{const f=score>b?0.35:-0.12;for(const k in c)L[role][k]=Math.max(0,L[role][k]+f*(c[k]-L[role][k]));L.base[role]=0.8*b+0.2*score;}
   delete CAND[role];L.n++;lrnSave();}
- function abortLearn(){CAND=null;}
+ function abortLearn(){CAND=null;EPR=null;}
  function learnInfo(){const L=lrnLoad();return {n:L.n};}
  function learnDump(){return JSON.parse(JSON.stringify(lrnLoad()));}
- function resetLearn(){LRN=null;CAND=null;try{localStorage.removeItem(LSK);}catch(e){}}
+ function resetLearn(){LRNS={};CAND=null;EPR=null;try{localStorage.removeItem(LSK);localStorage.removeItem(LSK+'_mid');}catch(e){}}
  function hardTable(){const L=lrnLoad();const t={att:L.att,def:L.def};if(CAND){for(const r in CAND)t[r]=CAND[r];}return t;}
- let LEVEL='mid';const TABLES={easy:WE,mid:W0,get hard(){return hardTable();}},NOISE={easy:1.3,mid:0,hard:0};
+ const TABLES={easy:WE,get mid(){return hardTable();},get hard(){return hardTable();}},NOISE={easy:1.3,mid:0,hard:0};
  function setLevel(l){LEVEL=TABLES[l]?l:'mid';}
  function WR(g,s){const T=(typeof AIW!=='undefined'&&AIW)?AIW:TABLES[LEVEL];return g.P[s].posture!=='defend'?T.att:T.def;}
  function goals(g,s){ // hexágonos objetivo con peso
@@ -51,11 +57,12 @@ const AI=(function(){
  function hexValue(g,s,h,u,cache){const key=h;if(cache&&cache[key]!==undefined)return cache[key];
   const att=g.P[s].posture!=='defend';const gl=goals(g,s);let v=0;
   const cv=g.hexCover(h);const thr0=enemyThreat(g,s,h);const Wp=WR(g,s);v+=cv*(0.45+Math.min(1,thr0/6)*Wp.covT)*Wp.cov;if(g.hm[h].fort==='wire')v-=3;if(g.hm[h].fort==='mines')v-=4;
-  let best=99,bw=0;for(const o of gl){const d=hexDist(h,o.h);if(o.mine){if(d===0)v+=o.w*(att?0.5:1.2);continue;}const pd=pdist(g,s,h,o.h);const sc=o.w/(1+pd);if(sc>bw){bw=sc;best=d;}if(d===0)v+=o.w*1.5+2;}
+  let best=99,bw=0;for(const o of gl){const d=hexDist(h,o.h);if(o.mine){if(d===0)v+=o.w*Wp.objH;continue;}const pd=pdist(g,s,h,o.h);const sc=o.w/(1+pd);if(sc>bw){bw=sc;best=d;}if(d===0)v+=o.w*1.5+2;}
   const urg=1+Math.max(0,(g.time-(g.sc.time||0))/Math.max(1,g.sd-(g.sc.time||0)));v+=bw*(att?Wp.gw*urg:Wp.gw);
   if(u&&!g.isLeader(u)){if(g.at(h,s).some(x=>x!==u&&CAT[x.k].kind==='leader'&&!x.broken))v+=0.7;}
   if(u&&CAT[u.k].kind==='leader'){v+=Math.min(3,g.at(h,s).filter(x=>x!==u&&!g.isLeader(x)).length)*0.6;}
   if(u&&u.broken){v-=thrPre(g,s,h)*0.15;}
+  {let fr=0;for(const n of NB[h])fr+=g.at(n,s).length*0.3+g.hexCover(n)*0.1;v+=fr*Wp.fut;}
   // ir hacia el enemigo si ataca
   if(att){let dmin=99;for(const e of g.onMap(OTHER[s]))dmin=Math.min(dmin,hexDist(e.hex,h));if(dmin<99)v+=Math.max(0,6-dmin)*Wp.appr;}
   if(exitWanted(g,s)){v+=(14-g.edgeDist(h,OTHER[s]))*0.9;}
@@ -113,7 +120,9 @@ const AI=(function(){
   const URG=(attP&&typeof AIEV!=='undefined'&&AIEV&&AIEV.urg)?Math.min(1,tfr0*0.8+Math.max(0,-myvp0)/14):0;
   const cards=d.opts.filter(o=>o.card&&!o.disabled);
   const byOrd={};for(const o of cards){const ord=CARDS[o.card].ord;(byOrd[ord]=byOrd[ord]||[]).push(o);}
-  const consider=(ord,score,extra)=>{if(byOrd[ord]&&score>best.score){best={v:byOrd[ord][0].v,score,ord,extra};}};
+  const OL=LEVEL==='easy'?null:lrnLoad();const octx=OL?optCtx(g,s,{kind:'ord'}):'';
+  const obias=ord=>{if(!OL)return 0;const e=OL.opt[octx+'|'+ord];if(!e)return (Math.random()-0.5)*0.12;const lam=e.n/(e.n+12);return (e.m-0.5)*1.2*lam+(Math.random()-0.5)*0.12*(1-lam);};
+  const consider=(ord,score,extra)=>{if(byOrd[ord]){score+=obias(ord);if(score>best.score)best={v:byOrd[ord][0].v,score,ord,extra};}};
   if(byOrd.fire){const f=fireOptions(g,s);if(f.length)consider('fire',f[0].score*WR(g,s).fireK+0.2,{fire:f[0]});}
   if(byOrd.recover){const n=g.onMap(s).filter(u=>u.broken).reduce((a,u)=>a+VAL(g,u)*pLt(g.morale(u)),0)+g.onMap(s).filter(u=>u.sup).length*0.3;consider('recover',n*1.1);}
   if(byOrd.rout&&!g.P[OTHER[s]].rr){const n=g.onMap(OTHER[s]).filter(u=>u.broken).reduce((a,u)=>{const ml=g.morale(u);let p=0;for(let i=2;i<=12;i++)if(i>ml)p+=P2[i]*(g.edgeDist(u.hex,u.side)<i-ml?1.6:0.8);return a+p*VAL(g,u);},0);consider('rout',n*1.2);}
@@ -143,6 +152,7 @@ const AI=(function(){
   if(hm){const h=g.onMap(s).find(u=>CAT[u.k].kind==='hero');if(moveGain(g,s,h)>0.8){g.aiPlan={ord:'move',extra:{}};return 'heroMove';}}
   if(!P.ordersUsed&&(best.score<WR(g,s).pass*(1-0.7*URG)||(junk2>=2&&best.score<0.6+junk2*0.25))){best={v:'pass',score:0.5+junk*0.2};}
   g.aiPlan={ord:best.ord,extra:best.extra||{}};
+  if(OL&&best.ord){const role=attP?'att':'def';if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(octx+'|'+best.ord);}
   return best.v;}
  function deployScore(g,s,h,u){const att=g.P[s].posture==='attack';let v=g.hexCover(h)*1.5;const gl=goals(g,s);
   for(const o of gl){const d=hexDist(h,o.h);if(!att&&d===0)v+=2.5+o.w;if(!att)v+=Math.max(0,3-d)*0.4*o.w/2;}
@@ -151,7 +161,7 @@ const AI=(function(){
   if(g.hm[h].fort&&g.hm[h].fort!=='wire'&&g.hm[h].fort!=='mines')v+=2;
   return v+Math.random()*0.6;}
  function pickHexBy(d,f){let b=null,bs=-1e9;for(const o of d.opts){if(!o.hex)continue;const s=f(o.hex);if(s>bs){bs=s;b=o.v;}}return b!==null?b:d.opts[0].v;}
- function decide(g,d){const s=d.side;const o=OTHER[s];const opts=d.opts.filter(x=>!x.disabled);
+ function decide0(g,d){const s=d.side;const o=OTHER[s];const opts=d.opts.filter(x=>!x.disabled);
   const has=v=>opts.some(x=>x.v===v);const plan=g.aiPlan||{};
   try{
   switch(d.kind){
@@ -202,7 +212,7 @@ const AI=(function(){
   case 'hiddenFort':return has('hm')?'hm':has('hw')?'hw':'no';
   case 'lightwounds':return 'yes';
   case 'ambush':return 'yes';
-  case 'ambushVictim':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const v=VAL(g,u)+(u.broken?-1:0);if(v<bv){bv=v;b=x.v;}}return b;}
+  case 'ambushVictim':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
   case 'noq':return 'yes';
   case 'discard':{const P=g.P[s];const att=P.posture!=='defend';const cnt={};
    const util=c=>{const C=CARDS[c];const o=C.ord;cnt[o]=(cnt[o]||0)+1;let u={fire:3,move:att?2.6:1.6,advance:1.4,recover:g.onMap(s).some(x=>x.broken)?2.4:0.7,rout:g.onMap(OTHER[s]).some(x=>x.broken)?2:1,
@@ -231,8 +241,8 @@ const AI=(function(){
   case 'prfAsk':return g.at?'yes':'no';
   case 'prfHex':return pickHexBy(d,h=>{let v=0;for(const x of [h,...NB[h]]){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}const ob=g.B.h[h].obj?3:0;return v+ob;});
   case 'elan':return g.sc.posture[s]==='attack'&&Math.random()<0.5?'yes':'no';
-  case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const v=VAL(g,u)-(u.broken?1:0);if(v<bv){bv=v;b=x.v;}}return b;}
-  case 'retreat':case 'flee':{const u=g.units[d.unit];return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*1.5-enemyThreat(g,s,h)*0.2+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length);}
+  case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
+  case 'retreat':case 'flee':{const u=g.units[d.unit];{const Wp=WR(g,s);return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*Wp.rtCov-enemyThreat(g,s,h)*Wp.rtThr+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length*Wp.rtLd);}}
   case 'routWho':return has(o)?o:opts[0].v;
   case 'srHex':return pickHexBy(d,h=>{const area=[h,...NB[h]];let v=0;for(const x of area){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}return v;});
   case 'artySmoke':return 'he';
@@ -268,5 +278,24 @@ const AI=(function(){
   // por defecto
   if(d.multi)return opts.slice(0,d.multi.min).map(x=>x.v);
   const no=opts.find(x=>x.v==='no');return no?no.v:opts[0].v;}
+  // ---- aprendizaje por decisión opcional (bandido contextual persistente) ----
+ const OPTK=new Set(['init','lightwounds','ambush','noq','elan','meleeGren','usnUse','fists','dagger','airYes','prfAsk','mineopt','overDeploy','onPass','hiddenFort','defActs','opfire','fireActs','interrog','trapAsk','lipki','sightSrc','infilMode','forcePick','artySmoke','smokeShot','reserves','reinfSlot','exitSlot','streetFight','starOrArt','starOrSmoke','denyStar','starRemove','cellPlace','cellMove','romeroPlace','mustObjUnit','mustObjHex','meleeOrder','routWho','dropPick','ambushVictim','overstack','sniper','evUnit','evWpn','support','defOrder','hidWpn','infilMode','lightwounds']);
+ function optFeat(g,o){if(o.unit&&g.units[o.unit]){const u=g.units[o.unit];return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'')+(u.side===undefined?'':u.side);}
+  const u=g.units[o.v];if(u&&u.k){return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'');}
+  if(o.hex&&g.hm[o.hex])return 'h'+g.hexCover(o.hex)+(g.B.h[o.hex].obj?'O':'')+(g.at(o.hex,OTHER[o.side||'A']).length?'E':'');return String(o.v);}
+ function optCtx(g,s,d){const P=g.P[s];const tf=Math.max(0,(g.time-(g.sc.time||0))/Math.max(1,g.sd-(g.sc.time||0)));let c=d.kind+'|'+(P.posture==='defend'?'d':'a')+(tf<0.34?0:tf<0.67?1:2);
+  if(d.kind==='init'&&d.roll&&d.roll.why)c+='|'+String(d.roll.why).replace(/[^a-zñáéíóú]/gi,'').slice(0,12);if(d.actKind)c+='|'+d.actKind;
+  const myvp=(s==='A'?g.vp():-g.vp());c+='|v'+(myvp<-3?0:myvp>3?2:1);return c;}
+ function optWrap(g,d,h){if(LEVEL==='easy'||!OPTK.has(d.kind)||d.multi)return h;const s=d.side;const opts=d.opts.filter(x=>!x.disabled);
+  if(opts.length<2||opts.length>8||!opts.some(x=>x.v===h))return h;
+  const L=lrnLoad();const ctx=optCtx(g,s,d);const role=g.P[s].posture!=='defend'?'att':'def';
+  const items=opts.map(o=>{const key=ctx+'|'+optFeat(g,o);const e=L.opt[key]||{m:0.5,n:0};return {v:o.v,key,e,prior:o.v===h?0.75:0.25};});
+  let N=0;for(const it of items)N+=it.e.n;const lam=N/(N+30);
+  for(const it of items){const ucb=0.25*Math.sqrt(Math.log(N+2)/(it.e.n+1));it.sc=it.prior*(1-lam)+it.e.m*lam+ucb*(1-0.5*lam);}
+  const T=0.12;let mx=-1e9;for(const it of items)mx=Math.max(mx,it.sc);let tot=0;for(const it of items){it.p=Math.exp((it.sc-mx)/T);tot+=it.p;}
+  let r=Math.random()*tot,pick=items[0];for(const it of items){r-=it.p;if(r<=0){pick=it;break;}}
+  if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(pick.key);
+  return pick.v;}
+ function decide(g,d){const h=decide0(g,d);try{return optWrap(g,d,h);}catch(e){return h;}}
  return {decide,pBreak,moveGain,hexValue,reachable,W0,setLevel,beginLearn,endLearn,abortLearn,learnInfo,learnDump,assaultPlan,resetLearn};
 })();

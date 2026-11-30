@@ -26,7 +26,7 @@ function startScreen(){const s=$('#start');s.innerHTML='';s.classList.toggle('em
   if(mode==='hot')setup.append(el('div','hint','Dos jugadores en el mismo dispositivo: se pasa el móvil y la mano del otro queda oculta.'));
   if(mode==='ai'||mode==='net')row('Tu bando',seg([['A','Eje · '+NATNAME[sc.nat.A]],['L','Aliados · '+NATNAME[sc.nat.L]]],side,v=>side=v));
   row('Repetir tiradas con la carta de iniciativa',seg([['smart','Si me perjudican'],['always','Siempre'],['never','Nunca']],askInit,v=>askInit=v));
-  if(mode==='ai'||mode==='watch'){row('Nivel de la IA',seg([['easy','Fácil'],['mid','Moderada'],['hard','Difícil']],level,v=>level=v));if(level==='hard'&&mode==='ai'){const n=AI.learnInfo().n;const ln=el('div','hint','La IA Difícil aprende de tus partidas ('+n+' aprendidas en este dispositivo). ');const rb=el('button','','Borrar lo aprendido');rb.onclick=()=>{AI.resetLearn();renderSetup();};ln.append(rb);setup.append(ln);}}
+  if(mode==='ai'||mode==='watch'){row('Nivel de la IA',seg([['easy','Fácil'],['mid','Moderada'],['hard','Difícil']],level,v=>level=v));if(level!=='easy'&&mode==='ai'){AI.setLevel(level);const n=AI.learnInfo().n;const ln=el('div','hint','La IA '+(level==='hard'?'Difícil':'Moderada')+' aprende de tus partidas en todas sus decisiones opcionales ('+n+' partidas aprendidas en este dispositivo). ');const rb=el('button','','Borrar lo aprendido');rb.onclick=()=>{AI.resetLearn();renderSetup();};ln.append(rb);setup.append(ln);}}
   if(mode!=='net')row('Velocidad de la IA',seg([['700','Lenta'],['350','Normal'],['80','Rápida']],String(speed),v=>speed=+v));
   if(mode==='net'){const nb=el('div','');setup.append(nb);netPanel(sc,()=>({scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode:'net',mySide:side,askInit,speed,level:'mid',seed:(Date.now()%1e9)|0}),nb);return;}
   const go=el('button','pri go','▶ Empezar partida');go.onclick=()=>{const cfg={scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode,human:mode==='ai'?[side]:mode==='hot'?['A','L']:[],askInit,speed,level,seed:(Date.now()%1e9)|0};if(chosen==='R'&&(mode==='ai'||mode==='hot')){delete cfg.rseed;rsgWizard(cfg,()=>newGame(cfg));}else newGame(cfg);};setup.append(go);}
@@ -259,7 +259,7 @@ function renderPane(){const g=UI.g;const P=$('#pane');const tabs=$('#tabs');tabs
  <li>La partida se guarda sola en este navegador. «Deshacer» funciona mientras no se hayan revelado cartas nuevas.</li></ul></div>`;}
 function chitHTML(c){const im=typeof OBJIMG!=='undefined'&&OBJIMG[c];return `<div class="chitrow">${im?`<img src="data:image/webp;base64,${im}" alt="">`:''}<span>${chitText(c)}</span></div>`;}
 function chitText(c){const o=OBJCHITS[c];if(o.sd)return `${c}: controlar los 5 objetivos gana en la muerte súbita`;if(o.exit2)return `${c}: PV por salida dobles`;if(o.elim2)return `${c}: PV por eliminación dobles`;return `${c}: ${o.o==='all'?'cada objetivo':'objetivo '+o.o} = ${o.v} PV`;}
-function learnSide(){const c=UI.cfg;return c&&c.level==='hard'&&c.mode==='ai'&&c.human&&c.human.length===1?(c.human[0]==='A'?'L':'A'):null;}
+function learnSide(){const c=UI.cfg;return c&&c.level!=='easy'&&c.mode==='ai'&&c.human&&c.human.length===1?(c.human[0]==='A'?'L':'A'):null;}
 function learnStart(){const g=UI.g,ai=learnSide();if(!ai||g.over||g._learned)return;AI.beginLearn(g.P[ai].posture!=='defend'?'att':'def');}
 function learnEnd(){const g=UI.g,ai=learnSide();if(!ai||g._learned||!g.over)return;g._learned=1;const vp=g.vp(),marg=ai==='A'?vp:-vp;
  const sc=(g.over.winner===ai?1:0)+0.3*Math.max(-1,Math.min(1,marg/40));AI.endLearn(g.P[ai].posture!=='defend'?'att':'def',sc);}

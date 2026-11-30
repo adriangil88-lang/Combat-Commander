@@ -352,6 +352,8 @@ html.emb{--gtop:48px}
 #hexinfo{max-height:62%;overflow:auto}
 #hexinfo .ustat.selable{background:rgba(242,207,107,.08);border-radius:10px;padding:6px}
 #hexinfo .ustat .pickb{flex:none;min-width:84px;min-height:48px;margin-left:auto}
+
+#rplbar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;gap:6px;align-items:center;background:rgba(20,24,30,.92);color:#fff;padding:6px 8px;border-radius:10px;max-width:calc(100vw - 16px);box-shadow:0 2px 10px #0008}#rplbar #rpltxt{font-size:12px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rplbar button{min-height:34px;padding:2px 10px}#rplshield{position:absolute;inset:0;z-index:40;background:transparent}
 </style></head><body>
 <div id="start"><div id="nojs" style="max-width:640px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#ece8dc">
 <h1 style="font-family:Georgia,serif">Combat Commander: Europa</h1>
@@ -3156,26 +3158,32 @@ const AI=(function(){
  const VAL=(g,u)=>{const c=CAT[u.k];let v=c.kind==='squad'?2:c.kind==='team'?1:c.kind==='hero'?1:1+c.cmd*1.5;if(u.broken)v*=1.3;if(u.wpn)v+=1;return v;};
  function me(d){return d.side;}
  // parámetros aprendibles por rol (autojuego)
- const W0={att:{cov:0.6,covT:1.1,gw:6,appr:0.35,thr:0.12,fireK:2.2,moveM:0.6,moveT:0.6,pass:0.45,melee:0.45,advK:0.35},
-           def:{cov:1,covT:1.1,gw:2,appr:0,thr:0.12,fireK:2.2,moveM:0.35,moveT:0,pass:0.45,melee:0.45,advK:0.35}};
+ const W0={att:{cov:0.6,covT:1.1,gw:6,appr:0.35,thr:0.12,fireK:2.2,moveM:0.6,moveT:0.6,pass:0.45,melee:0.45,advK:0.35,objH:0.5,fut:0.2,sacBr:1,sacLd:0,rtCov:1.5,rtThr:0.2,rtLd:1},
+           def:{cov:1,covT:1.1,gw:2,appr:0,thr:0.12,fireK:2.2,moveM:0.35,moveT:0,pass:0.45,melee:0.45,advK:0.35,objH:1.2,fut:0.2,sacBr:1,sacLd:0,rtCov:1.5,rtThr:0.2,rtLd:1}};
  const clone=o=>JSON.parse(JSON.stringify(o));
  const WE=clone(W0);Object.assign(WE.att,{gw:3,fireK:1,moveM:0.3,pass:0.6,melee:0.3});Object.assign(WE.def,{fireK:1,moveM:0.2,pass:0.6});
- const WH=(typeof AIW_HARD!=='undefined'&&AIW_HARD)?AIW_HARD:W0;
+ const WH=(()=>{const b=(typeof AIW_HARD!=='undefined'&&AIW_HARD)?clone(AIW_HARD):clone(W0);for(const r of ['att','def'])for(const k in W0[r])if(b[r][k]===undefined)b[r][k]=W0[r][k];return b;})();
  // ---- aprendizaje en las partidas del jugador (nivel Difícil) ----
- const LSK='cce_ai_learn';let LRN=null,CAND=null;
- function lrnLoad(){if(LRN)return LRN;try{const j=JSON.parse(localStorage.getItem(LSK));if(j&&j.att&&j.def){LRN=j;return j;}}catch(e){}LRN={att:clone(WH.att),def:clone(WH.def),n:0,base:{att:null,def:null}};return LRN;}
- function lrnSave(){try{localStorage.setItem(LSK,JSON.stringify(LRN));}catch(e){}}
- function beginLearn(role){const L=lrnLoad();const c={};for(const k in L[role])c[k]=Math.max(0,L[role][k]*(1+(Math.random()-0.5)*0.3)+(L[role][k]===0?Math.random()*0.03:0));CAND=CAND||{};CAND[role]=c;}
- function endLearn(role,score){const L=lrnLoad();if(!CAND||!CAND[role])return;const c=CAND[role],b=L.base[role];
+ const LSK='cce_ai_learn';let LRNS={},CAND=null,EPR=null,LEVEL='mid';
+ const lsk=()=>LEVEL==='hard'?LSK:LSK+'_'+LEVEL;
+ const basePrior=()=>LEVEL==='hard'?WH:W0;
+ function lrnLoad(){const kk=lsk();if(LRNS[kk])return LRNS[kk];const B=basePrior();let L=null;try{const j=JSON.parse(localStorage.getItem(kk));if(j&&j.att&&j.def)L=j;}catch(e){}
+  if(!L)L={att:clone(B.att),def:clone(B.def),n:0,base:{att:null,def:null}};
+  for(const r of ['att','def'])for(const k in B[r])if(L[r][k]===undefined)L[r][k]=B[r][k];if(!L.opt)L.opt={};LRNS[kk]=L;return L;}
+ function lrnSave(){try{const L=LRNS[lsk()];const ks=Object.keys(L.opt);if(ks.length>3000){ks.sort((a,b)=>L.opt[a].n-L.opt[b].n);for(const k of ks.slice(0,ks.length-2500))delete L.opt[k];}localStorage.setItem(lsk(),JSON.stringify(L));}catch(e){}}
+ function beginLearn(role){const L=lrnLoad();const c={};for(const k in L[role])c[k]=Math.max(0,L[role][k]*(1+(Math.random()-0.5)*0.3)+(L[role][k]===0?Math.random()*0.03:0));CAND=CAND||{};CAND[role]=c;EPR=EPR||{};EPR[role]=[];}
+ function endLearn(role,score){const L=lrnLoad();
+  if(EPR&&EPR[role]){const rn=Math.max(0,Math.min(1,(score+0.3)/1.6));const seen={};for(const k of EPR[role]){if(seen[k])continue;seen[k]=1;const e=L.opt[k]||(L.opt[k]={m:0.5,n:0});e.n++;e.m+=(rn-e.m)/Math.min(e.n,40);}delete EPR[role];}
+  if(!CAND||!CAND[role]){lrnSave();return;}const c=CAND[role],b=L.base[role];
   if(b===null||b===undefined){L.base[role]=score;L[role]=c;}
   else{const f=score>b?0.35:-0.12;for(const k in c)L[role][k]=Math.max(0,L[role][k]+f*(c[k]-L[role][k]));L.base[role]=0.8*b+0.2*score;}
   delete CAND[role];L.n++;lrnSave();}
- function abortLearn(){CAND=null;}
+ function abortLearn(){CAND=null;EPR=null;}
  function learnInfo(){const L=lrnLoad();return {n:L.n};}
  function learnDump(){return JSON.parse(JSON.stringify(lrnLoad()));}
- function resetLearn(){LRN=null;CAND=null;try{localStorage.removeItem(LSK);}catch(e){}}
+ function resetLearn(){LRNS={};CAND=null;EPR=null;try{localStorage.removeItem(LSK);localStorage.removeItem(LSK+'_mid');}catch(e){}}
  function hardTable(){const L=lrnLoad();const t={att:L.att,def:L.def};if(CAND){for(const r in CAND)t[r]=CAND[r];}return t;}
- let LEVEL='mid';const TABLES={easy:WE,mid:W0,get hard(){return hardTable();}},NOISE={easy:1.3,mid:0,hard:0};
+ const TABLES={easy:WE,get mid(){return hardTable();},get hard(){return hardTable();}},NOISE={easy:1.3,mid:0,hard:0};
  function setLevel(l){LEVEL=TABLES[l]?l:'mid';}
  function WR(g,s){const T=(typeof AIW!=='undefined'&&AIW)?AIW:TABLES[LEVEL];return g.P[s].posture!=='defend'?T.att:T.def;}
  function goals(g,s){ // hexágonos objetivo con peso
@@ -3197,11 +3205,12 @@ const AI=(function(){
  function hexValue(g,s,h,u,cache){const key=h;if(cache&&cache[key]!==undefined)return cache[key];
   const att=g.P[s].posture!=='defend';const gl=goals(g,s);let v=0;
   const cv=g.hexCover(h);const thr0=enemyThreat(g,s,h);const Wp=WR(g,s);v+=cv*(0.45+Math.min(1,thr0/6)*Wp.covT)*Wp.cov;if(g.hm[h].fort==='wire')v-=3;if(g.hm[h].fort==='mines')v-=4;
-  let best=99,bw=0;for(const o of gl){const d=hexDist(h,o.h);if(o.mine){if(d===0)v+=o.w*(att?0.5:1.2);continue;}const pd=pdist(g,s,h,o.h);const sc=o.w/(1+pd);if(sc>bw){bw=sc;best=d;}if(d===0)v+=o.w*1.5+2;}
+  let best=99,bw=0;for(const o of gl){const d=hexDist(h,o.h);if(o.mine){if(d===0)v+=o.w*Wp.objH;continue;}const pd=pdist(g,s,h,o.h);const sc=o.w/(1+pd);if(sc>bw){bw=sc;best=d;}if(d===0)v+=o.w*1.5+2;}
   const urg=1+Math.max(0,(g.time-(g.sc.time||0))/Math.max(1,g.sd-(g.sc.time||0)));v+=bw*(att?Wp.gw*urg:Wp.gw);
   if(u&&!g.isLeader(u)){if(g.at(h,s).some(x=>x!==u&&CAT[x.k].kind==='leader'&&!x.broken))v+=0.7;}
   if(u&&CAT[u.k].kind==='leader'){v+=Math.min(3,g.at(h,s).filter(x=>x!==u&&!g.isLeader(x)).length)*0.6;}
   if(u&&u.broken){v-=thrPre(g,s,h)*0.15;}
+  {let fr=0;for(const n of NB[h])fr+=g.at(n,s).length*0.3+g.hexCover(n)*0.1;v+=fr*Wp.fut;}
   // ir hacia el enemigo si ataca
   if(att){let dmin=99;for(const e of g.onMap(OTHER[s]))dmin=Math.min(dmin,hexDist(e.hex,h));if(dmin<99)v+=Math.max(0,6-dmin)*Wp.appr;}
   if(exitWanted(g,s)){v+=(14-g.edgeDist(h,OTHER[s]))*0.9;}
@@ -3259,7 +3268,9 @@ const AI=(function(){
   const URG=(attP&&typeof AIEV!=='undefined'&&AIEV&&AIEV.urg)?Math.min(1,tfr0*0.8+Math.max(0,-myvp0)/14):0;
   const cards=d.opts.filter(o=>o.card&&!o.disabled);
   const byOrd={};for(const o of cards){const ord=CARDS[o.card].ord;(byOrd[ord]=byOrd[ord]||[]).push(o);}
-  const consider=(ord,score,extra)=>{if(byOrd[ord]&&score>best.score){best={v:byOrd[ord][0].v,score,ord,extra};}};
+  const OL=LEVEL==='easy'?null:lrnLoad();const octx=OL?optCtx(g,s,{kind:'ord'}):'';
+  const obias=ord=>{if(!OL)return 0;const e=OL.opt[octx+'|'+ord];if(!e)return (Math.random()-0.5)*0.12;const lam=e.n/(e.n+12);return (e.m-0.5)*1.2*lam+(Math.random()-0.5)*0.12*(1-lam);};
+  const consider=(ord,score,extra)=>{if(byOrd[ord]){if(score>0.05)score+=obias(ord);if(score>best.score)best={v:byOrd[ord][0].v,score,ord,extra};}};
   if(byOrd.fire){const f=fireOptions(g,s);if(f.length)consider('fire',f[0].score*WR(g,s).fireK+0.2,{fire:f[0]});}
   if(byOrd.recover){const n=g.onMap(s).filter(u=>u.broken).reduce((a,u)=>a+VAL(g,u)*pLt(g.morale(u)),0)+g.onMap(s).filter(u=>u.sup).length*0.3;consider('recover',n*1.1);}
   if(byOrd.rout&&!g.P[OTHER[s]].rr){const n=g.onMap(OTHER[s]).filter(u=>u.broken).reduce((a,u)=>{const ml=g.morale(u);let p=0;for(let i=2;i<=12;i++)if(i>ml)p+=P2[i]*(g.edgeDist(u.hex,u.side)<i-ml?1.6:0.8);return a+p*VAL(g,u);},0);consider('rout',n*1.2);}
@@ -3289,6 +3300,7 @@ const AI=(function(){
   if(hm){const h=g.onMap(s).find(u=>CAT[u.k].kind==='hero');if(moveGain(g,s,h)>0.8){g.aiPlan={ord:'move',extra:{}};return 'heroMove';}}
   if(!P.ordersUsed&&(best.score<WR(g,s).pass*(1-0.7*URG)||(junk2>=2&&best.score<0.6+junk2*0.25))){best={v:'pass',score:0.5+junk*0.2};}
   g.aiPlan={ord:best.ord,extra:best.extra||{}};
+  if(OL&&best.ord){const role=attP?'att':'def';if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(octx+'|'+best.ord);}
   return best.v;}
  function deployScore(g,s,h,u){const att=g.P[s].posture==='attack';let v=g.hexCover(h)*1.5;const gl=goals(g,s);
   for(const o of gl){const d=hexDist(h,o.h);if(!att&&d===0)v+=2.5+o.w;if(!att)v+=Math.max(0,3-d)*0.4*o.w/2;}
@@ -3297,7 +3309,7 @@ const AI=(function(){
   if(g.hm[h].fort&&g.hm[h].fort!=='wire'&&g.hm[h].fort!=='mines')v+=2;
   return v+Math.random()*0.6;}
  function pickHexBy(d,f){let b=null,bs=-1e9;for(const o of d.opts){if(!o.hex)continue;const s=f(o.hex);if(s>bs){bs=s;b=o.v;}}return b!==null?b:d.opts[0].v;}
- function decide(g,d){const s=d.side;const o=OTHER[s];const opts=d.opts.filter(x=>!x.disabled);
+ function decide0(g,d){const s=d.side;const o=OTHER[s];const opts=d.opts.filter(x=>!x.disabled);
   const has=v=>opts.some(x=>x.v===v);const plan=g.aiPlan||{};
   try{
   switch(d.kind){
@@ -3348,7 +3360,7 @@ const AI=(function(){
   case 'hiddenFort':return has('hm')?'hm':has('hw')?'hw':'no';
   case 'lightwounds':return 'yes';
   case 'ambush':return 'yes';
-  case 'ambushVictim':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const v=VAL(g,u)+(u.broken?-1:0);if(v<bv){bv=v;b=x.v;}}return b;}
+  case 'ambushVictim':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
   case 'noq':return 'yes';
   case 'discard':{const P=g.P[s];const att=P.posture!=='defend';const cnt={};
    const util=c=>{const C=CARDS[c];const o=C.ord;cnt[o]=(cnt[o]||0)+1;let u={fire:3,move:att?2.6:1.6,advance:1.4,recover:g.onMap(s).some(x=>x.broken)?2.4:0.7,rout:g.onMap(OTHER[s]).some(x=>x.broken)?2:1,
@@ -3377,8 +3389,8 @@ const AI=(function(){
   case 'prfAsk':return g.at?'yes':'no';
   case 'prfHex':return pickHexBy(d,h=>{let v=0;for(const x of [h,...NB[h]]){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}const ob=g.B.h[h].obj?3:0;return v+ob;});
   case 'elan':return g.sc.posture[s]==='attack'&&Math.random()<0.5?'yes':'no';
-  case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const v=VAL(g,u)-(u.broken?1:0);if(v<bv){bv=v;b=x.v;}}return b;}
-  case 'retreat':case 'flee':{const u=g.units[d.unit];return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*1.5-enemyThreat(g,s,h)*0.2+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length);}
+  case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
+  case 'retreat':case 'flee':{const u=g.units[d.unit];{const Wp=WR(g,s);return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*Wp.rtCov-enemyThreat(g,s,h)*Wp.rtThr+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length*Wp.rtLd);}}
   case 'routWho':return has(o)?o:opts[0].v;
   case 'srHex':return pickHexBy(d,h=>{const area=[h,...NB[h]];let v=0;for(const x of area){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}return v;});
   case 'artySmoke':return 'he';
@@ -3414,6 +3426,25 @@ const AI=(function(){
   // por defecto
   if(d.multi)return opts.slice(0,d.multi.min).map(x=>x.v);
   const no=opts.find(x=>x.v==='no');return no?no.v:opts[0].v;}
+  // ---- aprendizaje por decisión opcional (bandido contextual persistente) ----
+ const OPTK=new Set(['init','lightwounds','ambush','noq','elan','meleeGren','usnUse','fists','dagger','airYes','prfAsk','mineopt','overDeploy','onPass','hiddenFort','defActs','opfire','fireActs','interrog','trapAsk','lipki','sightSrc','infilMode','forcePick','artySmoke','smokeShot','reserves','reinfSlot','exitSlot','streetFight','starOrArt','starOrSmoke','denyStar','starRemove','cellPlace','cellMove','romeroPlace','mustObjUnit','mustObjHex','meleeOrder','routWho','dropPick','ambushVictim','overstack','sniper','evUnit','evWpn','support','defOrder','hidWpn','infilMode','lightwounds']);
+ function optFeat(g,o){if(o.unit&&g.units[o.unit]){const u=g.units[o.unit];return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'')+(u.side===undefined?'':u.side);}
+  const u=g.units[o.v];if(u&&u.k){return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'');}
+  if(o.hex&&g.hm[o.hex])return 'h'+g.hexCover(o.hex)+(g.B.h[o.hex].obj?'O':'')+(g.at(o.hex,OTHER[o.side||'A']).length?'E':'');return String(o.v);}
+ function optCtx(g,s,d){const P=g.P[s];const tf=Math.max(0,(g.time-(g.sc.time||0))/Math.max(1,g.sd-(g.sc.time||0)));let c=d.kind+'|'+(P.posture==='defend'?'d':'a')+(tf<0.34?0:tf<0.67?1:2);
+  if(d.kind==='init'&&d.roll&&d.roll.why)c+='|'+String(d.roll.why).replace(/[^a-zñáéíóú]/gi,'').slice(0,12);if(d.actKind)c+='|'+d.actKind;
+  const myvp=(s==='A'?g.vp():-g.vp());c+='|v'+(myvp<-3?0:myvp>3?2:1);return c;}
+ function optWrap(g,d,h){if(LEVEL==='easy'||!OPTK.has(d.kind)||d.multi)return h;const s=d.side;const opts=d.opts.filter(x=>!x.disabled);
+  if(opts.length<2||opts.length>8||!opts.some(x=>x.v===h))return h;
+  const L=lrnLoad();const ctx=optCtx(g,s,d);const role=g.P[s].posture!=='defend'?'att':'def';
+  const items=opts.map(o=>{const key=ctx+'|'+optFeat(g,o);const e=L.opt[key]||{m:0.5,n:0};return {v:o.v,key,e,prior:o.v===h?0.75:0.25};});
+  let N=0;for(const it of items)N+=it.e.n;const lam=N/(N+30);
+  for(const it of items){const ucb=0.25*Math.sqrt(Math.log(N+2)/(it.e.n+1));it.sc=it.prior*(1-lam)+it.e.m*lam+ucb*(1-0.5*lam);}
+  const T=0.12;let mx=-1e9;for(const it of items)mx=Math.max(mx,it.sc);let tot=0;for(const it of items){it.p=Math.exp((it.sc-mx)/T);tot+=it.p;}
+  let r=Math.random()*tot,pick=items[0];for(const it of items){r-=it.p;if(r<=0){pick=it;break;}}
+  if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(pick.key);
+  return pick.v;}
+ function decide(g,d){const h=decide0(g,d);try{return optWrap(g,d,h);}catch(e){return h;}}
  return {decide,pBreak,moveGain,hexValue,reachable,W0,setLevel,beginLearn,endLearn,abortLearn,learnInfo,learnDump,assaultPlan,resetLearn};
 })();
 
@@ -3445,7 +3476,7 @@ function startScreen(){const s=$('#start');s.innerHTML='';s.classList.toggle('em
   if(mode==='hot')setup.append(el('div','hint','Dos jugadores en el mismo dispositivo: se pasa el móvil y la mano del otro queda oculta.'));
   if(mode==='ai'||mode==='net')row('Tu bando',seg([['A','Eje · '+NATNAME[sc.nat.A]],['L','Aliados · '+NATNAME[sc.nat.L]]],side,v=>side=v));
   row('Repetir tiradas con la carta de iniciativa',seg([['smart','Si me perjudican'],['always','Siempre'],['never','Nunca']],askInit,v=>askInit=v));
-  if(mode==='ai'||mode==='watch'){row('Nivel de la IA',seg([['easy','Fácil'],['mid','Moderada'],['hard','Difícil']],level,v=>level=v));if(level==='hard'&&mode==='ai'){const n=AI.learnInfo().n;const ln=el('div','hint','La IA Difícil aprende de tus partidas ('+n+' aprendidas en este dispositivo). ');const rb=el('button','','Borrar lo aprendido');rb.onclick=()=>{AI.resetLearn();renderSetup();};ln.append(rb);setup.append(ln);}}
+  if(mode==='ai'||mode==='watch'){row('Nivel de la IA',seg([['easy','Fácil'],['mid','Moderada'],['hard','Difícil']],level,v=>level=v));if(level!=='easy'&&mode==='ai'){AI.setLevel(level);const n=AI.learnInfo().n;const ln=el('div','hint','La IA '+(level==='hard'?'Difícil':'Moderada')+' aprende de tus partidas en todas sus decisiones opcionales ('+n+' partidas aprendidas en este dispositivo). ');const rb=el('button','','Borrar lo aprendido');rb.onclick=()=>{AI.resetLearn();renderSetup();};ln.append(rb);setup.append(ln);}}
   if(mode!=='net')row('Velocidad de la IA',seg([['700','Lenta'],['350','Normal'],['80','Rápida']],String(speed),v=>speed=+v));
   if(mode==='net'){const nb=el('div','');setup.append(nb);netPanel(sc,()=>({scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode:'net',mySide:side,askInit,speed,level:'mid',seed:(Date.now()%1e9)|0}),nb);return;}
   const go=el('button','pri go','▶ Empezar partida');go.onclick=()=>{const cfg={scen:sc.id,rseed:chosen==='R'?rseed:undefined,mode,human:mode==='ai'?[side]:mode==='hot'?['A','L']:[],askInit,speed,level,seed:(Date.now()%1e9)|0};if(chosen==='R'&&(mode==='ai'||mode==='hot')){delete cfg.rseed;rsgWizard(cfg,()=>newGame(cfg));}else newGame(cfg);};setup.append(go);}
@@ -3500,11 +3531,17 @@ function needsSecrecy(d){return true;}
 function cover(s){const c=$('#cover');c.innerHTML='';c.style.display='flex';c.append(el('h2','',`Turno de decisión: ${SIDENAME[s]} (${NATNAME[UI.g.P[s].nat]})`),el('div','','Pasa el dispositivo. La mano del otro jugador queda oculta.'));
  const b=el('button','pri','Estoy listo');b.onclick=()=>{c.style.display='none';render();};c.append(b);}
 function answer(a,fromAI){if(!fromAI&&SET.confirm&&UI.dec&&!UI._confirmed){return confirmAnswer(a);}UI._confirmed=false;return answerNow(a,fromAI);}
-function answerNow(a,fromAI){const g=UI.g;if(!fromAI)UI.undoStack.push({n:g.answers.length,rc:g.rc||0});
+function undoSnap(g){const me=UI.cfg.human[0]&&UI.cfg.human.length===1?UI.cfg.human[0]:(UI.dec&&UI.dec.side)||'A';const rv=OTHER[me];let dmg=0;for(const u of Object.values(g.units)){if(u.side!==me)continue;dmg+=u.loc==='cas'||u.loc==='gone'?3:u.loc==='map'?(u.broken?2:u.sup?1:0):0;}let ob=0;for(let n=1;n<=5;n++)if(g.objCtl&&g.objCtl[n]===rv)ob++;const vp=g.vp();return {me,dmg,ob,vp:me==='A'?vp:-vp,rc:g.rc||0,turn:g.turnNo};}
+function answerNow(a,fromAI){const g=UI.g;if(!fromAI)UI.undoStack.push(Object.assign({n:g.answers.length},undoSnap(g)));
  const _tp=trailPre(fromAI);if(!fromAI&&UI.cfg.net)netSend({t:'ans',n:g.answers.length,a});UI.sel=[];UI.dec=g.step(a);trailPost(_tp);if(!fromAI||g.answers.length%5===0)save();loop();}
-function undo(){const g=UI.g;if(UI.cfg.net){toast('No se puede deshacer en partida en red.');return;}while(UI.undoStack.length){const u=UI.undoStack.pop();if((g.rc||0)!==u.rc){toast('No se puede deshacer: ya se han revelado cartas.');UI.undoStack=[];return;}
-  const ans=g.answers.slice(0,u.n);const ng=new Game(UI.cfg.scen,UI.cfg.seed,gopts(UI.cfg));let d=ng.step();for(const a of ans){if(!d)break;d=ng.step(a);}UI.g=ng;UI.dec=d;UI.trail=null;UI.rt=null;UI.rtPrev=null;UI.prevPos=null;loop();return;}
- toast('Nada que deshacer.');}
+function undo(){const g=UI.g;if(UI.cfg.net){toast('No se puede deshacer en partida en red.');return;}
+ if(UI.replay)return;if(!UI.undoStack.length){toast('Nada que deshacer.');return;}
+ const u=UI.undoStack[UI.undoStack.length-1];const now=undoSnap(g);
+ if(u.turn!==now.turn){UI.undoStack=[];toast('Solo puedes deshacer acciones de tu turno actual.');return;}
+ const rnd=now.rc!==u.rc;const gain=now.vp<u.vp||now.dmg>u.dmg||now.ob>u.ob;
+ if(rnd&&gain){const why=[];if(now.vp<u.vp)why.push('puntos de victoria');if(now.dmg>u.dmg)why.push('bajas o supresión en tus unidades');if(now.ob>u.ob)why.push('control de objetivos');
+  UI.undoStack=[];toast('No se puede deshacer más: el rival obtuvo un beneficio ('+why.join(', ')+') por una mecánica de azar y al repetirlo podría no ser el mismo.');return;}
+ UI.undoStack.pop();const ans=g.answers.slice(0,u.n);const ng=new Game(UI.cfg.scen,UI.cfg.seed,gopts(UI.cfg));let d=ng.step();for(const a of ans){if(!d)break;d=ng.step(a);}UI.g=ng;UI.dec=d;UI.trail=null;UI.prevPos=null;loop();toast('Deshecho'+(UI.undoStack.filter(x=>x.turn===now.turn).length?' (aún puedes deshacer '+UI.undoStack.filter(x=>x.turn===now.turn).length+' más en este turno)':''));}
 function toast(t){sfx('tick');const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(UI.tt);UI.tt=setTimeout(()=>e.style.display='none',2600);}
 // ---------------- mapa ----------------
 function buildBoard(){const b=$('#board');b.innerHTML='';const img=el('img','map');img.src=IMAGES['map'+UI.g.B.id];b.append(img);
@@ -3678,7 +3715,7 @@ function renderPane(){const g=UI.g;const P=$('#pane');const tabs=$('#tabs');tabs
  <li>La partida se guarda sola en este navegador. «Deshacer» funciona mientras no se hayan revelado cartas nuevas.</li></ul></div>`;}
 function chitHTML(c){const im=typeof OBJIMG!=='undefined'&&OBJIMG[c];return `<div class="chitrow">${im?`<img src="data:image/webp;base64,${im}" alt="">`:''}<span>${chitText(c)}</span></div>`;}
 function chitText(c){const o=OBJCHITS[c];if(o.sd)return `${c}: controlar los 5 objetivos gana en la muerte súbita`;if(o.exit2)return `${c}: PV por salida dobles`;if(o.elim2)return `${c}: PV por eliminación dobles`;return `${c}: ${o.o==='all'?'cada objetivo':'objetivo '+o.o} = ${o.v} PV`;}
-function learnSide(){const c=UI.cfg;return c&&c.level==='hard'&&c.mode==='ai'&&c.human&&c.human.length===1?(c.human[0]==='A'?'L':'A'):null;}
+function learnSide(){const c=UI.cfg;return c&&c.level!=='easy'&&c.mode==='ai'&&c.human&&c.human.length===1?(c.human[0]==='A'?'L':'A'):null;}
 function learnStart(){const g=UI.g,ai=learnSide();if(!ai||g.over||g._learned)return;AI.beginLearn(g.P[ai].posture!=='defend'?'att':'def');}
 function learnEnd(){const g=UI.g,ai=learnSide();if(!ai||g._learned||!g.over)return;g._learned=1;const vp=g.vp(),marg=ai==='A'?vp:-vp;
  const sc=(g.over.winner===ai?1:0)+0.3*Math.max(-1,Math.min(1,marg/40));AI.endLearn(g.P[ai].posture!=='defend'?'att':'def',sc);}
@@ -4005,7 +4042,7 @@ function trailPre(fromAI){const g=UI.g,d=UI.dec;if(!g)return null;
  if(!d)return null;
  if(isHuman(d.side)){if(!fromAI)UI.trail=null;return null;}
  const watch=UI.cfg&&UI.cfg.human&&UI.cfg.human.length===0;
- if(!watch&&g.active===d.side&&(!UI.rt||UI.rt.turn!==g.turnNo||UI.rt.side!==d.side)){if(UI.rt&&UI.rt.side===d.side&&false)0;else{if(UI.rt)UI.rtPrev=UI.rt;UI.rt={paths:{},dead:{},hexes:{},ev:[],turn:g.turnNo,side:d.side};}}
+ if(!watch&&g.active===d.side&&(!UI.rt||UI.rt.turn!==g.turnNo||UI.rt.side!==d.side)){if(UI.rt&&UI.rt.side===d.side&&false)0;else{if(UI.rt)UI.rtPrev=UI.rt;UI.rt={paths:{},dead:{},hexes:{},ev:[],turn:g.turnNo,side:d.side,a0:g.answers.length,a1:g.answers.length};}}
  if(!UI.trail||(watch&&d.kind==='main'))UI.trail={paths:{},dead:{},hexes:{},ev:[],n0:g.log.length,side:d.side};
  return {snap:trailSnap(),n:g.log.length};}
 function trailMerge(T,tp,now,g){
@@ -4016,7 +4053,7 @@ function trailMerge(T,tp,now,g){
  for(const l of g.log.slice(tp.n)){const t=String(l.t).replace(/<[^>]+>/g,'');T.ev.push({c:l.c,t});if(/fire|elim|brk|vp/.test(l.c))for(const h of t.match(/\b[A-O]\d{1,2}\b/g)||[])if(ALLHEX.includes(h))T.hexes[h]=1;}}
 function trailPost(tp){if(!tp)return;const g=UI.g,now=trailSnap();
  if(UI.trail)trailMerge(UI.trail,tp,now,g);
- const rt=UI.rt;if(rt&&rt.turn===g.turnNo&&g.active===rt.side)trailMerge(rt,tp,now,g);}
+ const rt=UI.rt;if(rt&&rt.turn===g.turnNo&&g.active===rt.side){trailMerge(rt,tp,now,g);rt.a1=g.answers.length;}}
 function rivalTurnTrail(){ // jugadas del rival en el turno anterior completo
  const g=UI.g;if(!g||!UI.cfg||UI.cfg.human.length!==1)return null;const me=UI.cfg.human[0];
  if(g.active!==me)return UI.rt&&UI.rt.side!==me?UI.rt:null;return UI.rt&&UI.rt.side!==me?UI.rt:(UI.rtPrev||null);}
@@ -4195,6 +4232,74 @@ const _ap=applyT;applyT=function(){UI.viewSet=!UI._fitting;_ap();};
 const _fm=fitMap;fitMap=function(){UI._fitting=true;try{_fm();}finally{UI._fitting=false;}};
 window.coverFit=function(){const box=$('#mapbox').getBoundingClientRect();const zW=Math.min(box.width/UI.W,box.height/UI.H);
  if(PORT.matches&&box.height>UI.H*zW*1.3){UI._fitting=true;const z=Math.min(box.height/UI.H,zW*1.5);UI.zoom=z;UI.px=(box.width-UI.W*z)/2;UI.py=(box.height-UI.H*z)/2;applyT();UI._fitting=false;}else fitMap();};
+})();
+
+// ===== ui5: cámara guía en el turno de la IA y repetición (vídeo) del turno del rival =====
+(function(){
+const PORT=window.matchMedia('(orientation:portrait)');
+if(SET.aicam===undefined)SET.aicam='norm'; // 'norm' | 'half' | 'off'
+const mulOf=()=>SET.aicam==='half'?2:1;
+// ---- cámara: encuadra una lista de hexágonos con transición suave ----
+function camTo(hs,ms){hs=hs.filter(h=>{try{const p=hexScreen(h);return isFinite(p[0])&&isFinite(p[1]);}catch(e){return false;}});if(!hs.length)return;
+ const box=$('#mapbox').getBoundingClientRect();if(box.width<50||box.height<50)return;const R=MAPGEO.dy*MAPGEO.sc;const P=hs.map(h=>hexScreen(h));
+ const top=PORT.matches?10:34;const vis=()=>P.every(([x,y])=>{const sx=UI.px+x*UI.zoom,sy=UI.py+y*UI.zoom,m=R*UI.zoom*.8;return sx>m&&sx<box.width-m&&sy>m+top&&sy<box.height-m;});
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x0=Math.min(...xs)-R*1.6,x1=Math.max(...xs)+R*1.6,y0=Math.min(...ys)-R*1.6,y1=Math.max(...ys)+R*1.6;
+ const zFit=Math.min(box.width/UI.W,box.height/UI.H);let z=Math.min(box.width/(x1-x0),(box.height-top)/(y1-y0));z=Math.max(zFit,Math.min(z,70/R,2.2));
+ if(vis()&&Math.abs(z/UI.zoom-1)<.35&&R*UI.zoom>=26)return;
+ const cx=(x0+x1)/2,cy=(y0+y1)/2;const b=$('#board');b.style.transition=SET.anim===false?'':`transform ${ms||500}ms ease`;
+ UI.zoom=z;UI.px=box.width/2-cx*z;UI.py=box.height/2-cy*z+top/2;if(window.clampView)clampView();applyT();clearTimeout(UI._camT);UI._camT=setTimeout(()=>{b.style.transition='';},(ms||500)+60);}
+window.camTo=camTo;
+function logHexes(g,from){const hs={};for(const l of g.log.slice(from)){const t=String(l.t).replace(/<[^>]+>/g,'');for(const h of t.match(/\b[A-O]\d{1,2}\b/g)||[])if(ALLHEX.includes(h))hs[h]=1;}return Object.keys(hs);}
+function changedHexes(a,b){const hs={};for(const id in b){if(a[id]===b[id])continue;if(b[id]&&b[id][0]!=='@')hs[b[id]]=1;if(a[id]&&a[id][0]!=='@')hs[a[id]]=1;}return Object.keys(hs);}
+// ---- guía en el turno de la IA ----
+const _an=answerNow;answerNow=function(a,fromAI){
+ if(UI.replay&&fromAI){UI.replay.pend=1;return;}
+ if(!fromAI||SET.aicam==='off'||UI.replay||!UI.g||(UI.cfg&&UI.cfg.speed===0))return _an.apply(this,arguments);
+ const g=UI.g,s0=trailSnap(),n0=g.log.length;const r=_an.apply(this,arguments);
+ try{if(UI.g===g){const hs=changedHexes(s0,trailSnap());const lh=logHexes(g,n0);const all=hs.length?hs.concat(lh.filter(h=>hs.some(x=>hexDist(x,h)<=4))):lh.slice(0,6);
+  if(all.length){camTo(all,350*mulOf());for(const h of (hs.length?[hs[hs.length-1]]:[lh[0]]))if(h)fxPing(h,'sel');}}}catch(e){}
+ return r;};
+// el retraso de la IA se multiplica a x½
+const _loop=loop;loop=function(){const c=UI.cfg;const sp=c&&c.speed;if(c&&sp&&!UI.replay&&SET.aicam==='half'){c.speed=sp*2;try{return _loop.apply(this,arguments);}finally{c.speed=sp;}}return _loop.apply(this,arguments);};
+// ---- repetición del turno del rival ----
+function frameDelay(){return 750*mulOf();}
+function replayBar(){let b=document.getElementById('rplbar');if(!b){b=el('div','');b.id='rplbar';document.body.append(b);}return b;}
+function shield(on){let s=document.getElementById('rplshield');if(on&&!s){s=el('div','');s.id='rplshield';$('#mapbox').append(s);}if(!on&&s)s.remove();}
+window.replayTurn=function(T){const g0=UI.g;if(!g0||!T||T.a0===undefined||T.a1===undefined||T.a1<=T.a0){toast('Aún no hay un turno del rival que repetir.');return;}
+ if(UI.replay){return;}
+ const cfg=UI.cfg,ans=g0.answers.slice(0,T.a1);let ng,d;
+ try{ng=new Game(cfg.scen,cfg.seed,gopts(cfg));d=ng.step();for(let i=0;i<T.a0&&d;i++)d=ng.step(ans[i]);}catch(e){toast('No se pudo reconstruir el turno.');return;}
+ const keep={g:UI.g,dec:UI.dec,trail:UI.trail,prev:UI.prevPos,busy:UI.busy,px:UI.px,py:UI.py,zoom:UI.zoom};
+ const R={i:T.a0,paused:false,stop:false,ng,d,keep};UI.replay=R;UI.g=ng;UI.dec=null;UI.trail=null;UI.prevPos=null;UI.busy=true;shield(true);
+ const bar=replayBar();bar.innerHTML='';bar.style.display='flex';
+ const t=el('span','');t.id='rpltxt';t.textContent=`▶ Repetición: turno del ${SIDENAME[T.side]}`;
+ const pb=el('button','','⏸');pb.onclick=()=>{R.paused=!R.paused;pb.textContent=R.paused?'▶':'⏸';if(!R.paused)tick();};
+ const sb=el('button','',SET.aicam==='half'?'×½':'×1');sb.title='Velocidad de la repetición';sb.onclick=()=>{SET.aicam=SET.aicam==='half'?'norm':'half';sb.textContent=SET.aicam==='half'?'×½':'×1';setSave();syncCamBtn();};
+ const rb=el('button','','↺');rb.title='Reiniciar la repetición';rb.onclick=()=>{R.stop=true;end(true);setTimeout(()=>replayTurn(T),30);};
+ const xb=el('button','pri','✕ Salir');xb.onclick=()=>{R.stop=true;end(false);};
+ bar.append(t,pb,sb,rb,xb);
+ function end(){R.stop=true;clearTimeout(R.tm);shield(false);bar.style.display='none';UI.replay=null;UI.g=keep.g;UI.dec=keep.dec;UI.trail=keep.trail;UI.prevPos=null;UI.busy=keep.busy;UI.px=keep.px;UI.py=keep.py;UI.zoom=keep.zoom;applyT();render();if(R.pend)setTimeout(()=>{if(!UI.replay&&UI.dec)loop();},50);}
+ function tick(){if(R.stop||R.paused)return;
+  if(R.i>=T.a1||!R.d){t.textContent='✔ Fin de la repetición';R.tm=setTimeout(()=>{if(!R.stop)end();},1400*mulOf());return;}
+  const s0=trailSnap(),n0=ng.log.length;try{R.d=ng.step(ans[R.i]);}catch(e){end();return;}R.i++;
+  const hs=changedHexes(s0,trailSnap());const lh=logHexes(ng,n0);const changed=hs.length||ng.log.length>n0;
+  if(ng.log.length>n0){const last=ng.log[ng.log.length-1];t.textContent='▶ '+String(last.t).replace(/<[^>]+>/g,'').slice(0,90);}
+  UI.g=ng;UI.dec=null;render();
+  if(changed){const all=hs.length?hs.concat(lh.filter(h=>hs.some(x=>hexDist(x,h)<=4))):lh.slice(0,6);if(all.length){camTo(all,frameDelay()*.5);fxPing(all[all.length-1],'sel');}R.tm=setTimeout(tick,frameDelay());}
+  else R.tm=setTimeout(tick,0);}
+ UI.g=ng;render();tick();};
+// botón ⏮: ofrece el vídeo además del resumen
+const _rs=rivalShow;rivalShow=function(){const T=rivalTurnTrail();if(!T||(!T.ev.length&&!Object.keys(T.paths).length)){toast('Aún no hay una jugada previa del rival.');return;}
+ const c=$('#cover');c.innerHTML='';c.style.display='flex';const b=el('div','box');b.append(el('h3','',`Turno anterior del rival (${SIDENAME[T.side]})`));
+ const v=el('button','pri','▶ Ver como vídeo');v.onclick=()=>{c.style.display='none';replayTurn(T);};
+ const r=el('button','','Resumen y recorrido');r.onclick=()=>{c.style.display='none';_rs();};
+ const x=el('button','','Cerrar');x.onclick=()=>{c.style.display='none';};b.append(v,r,x);c.append(b);};
+// botón de cámara
+function syncCamBtn(){const b=document.getElementById('cambtn');if(!b)return;b.textContent=SET.aicam==='off'?'🎥✕':SET.aicam==='half'?'🎥½':'🎥1';b.classList.toggle('on',SET.aicam!=='off');}
+window.addEventListener('load',()=>{const T=$('#tools');if(!T)return;const b=el('button','','');b.id='cambtn';b.title='Cámara que sigue a la IA: velocidad normal / mitad / apagada';b.onpointerdown=e=>e.stopPropagation();
+ b.onclick=e=>{e.stopPropagation();SET.aicam=SET.aicam==='norm'?'half':SET.aicam==='half'?'off':'norm';setSave();syncCamBtn();toast('Cámara de la IA: '+(SET.aicam==='off'?'apagada':SET.aicam==='half'?'velocidad ½':'velocidad normal'));};T.append(b);syncCamBtn();});
+// el tap en el mapa no actúa durante la repetición
+const _tap=tapAt;tapAt=function(){if(UI.replay)return;return _tap.apply(this,arguments);};
 })();
 </script><script>window.OFFLINE_CFG={key:'cc',data:'cc-data',list:async function(){return await (await fetch('offline-files.json')).json()}};</script><script>/* offline.js — descarga y comprobación del modo sin conexión, con aviso visible.
    Configuración (antes de cargar este archivo):

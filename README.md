@@ -19,7 +19,7 @@ node tools/nettest.js       # prueba de red determinista
 Motor determinista (`src/game.js`, `src/flow.js`): las partidas guardadas son registros de respuestas.
 
 ## Estado de las reglas
-Ver `docs/estado_reglas.md` (Normandía, Noche, Playa, Stalingrado y reglas propias de escenario). Pendiente: erizos (N7.5), melé de Stalingrado al inicio del turno alemán, valores reales del Bren Carrier.
+Ver `docs/estado_reglas.md` (Normandía, Noche, Playa, Stalingrado y reglas propias de escenario). Pendiente: erizos (N7.5) (sin texto de la regla), valores reales del Bren Carrier.
 
 ## Aviso
 Proyecto de aficionado sin ánimo de lucro. *Combat Commander* es © GMT Games; las imágenes proceden del módulo VASSAL y el texto del reglamento es de sus autores.

@@ -1,6 +1,6 @@
 // Service worker (alcance: raíz del repositorio). GENERADO por tools/mk_sw.py (no editar a mano).
 // Instalación ATÓMICA: si falla una descarga no se instala y se conserva la versión anterior.
-const V='off-combatcommandereuropa-v3',B=new URL('./',self.location).href;
+const V='off-combatcommandereuropa-v4',B=new URL('./',self.location).href;
 const BASE=["", "CombatCommanderEuropa.html", "icons/icon-192.png", "icons/icon-512.png", "index.html", "manifest.webmanifest", "offline-files.json"];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function getOk(u){let last;for(let i=0;i<4;i++){try{const r=await fetch(u,{cache:'reload'});if(r.ok)return r;last=new Error(u+' '+r.status)}catch(e){last=e}await sleep(400*(i+1))}throw last}

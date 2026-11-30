@@ -1,15 +1,9 @@
-const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
-const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));
-await p.goto('file:///home/claude/cce/build/CombatCommanderEuropa.html');await p.waitForTimeout(600);
-await p.evaluate(()=>{SET.tut=true;SET.speed=80;newGame({scen:1,mode:'ai',human:['L'],askInit:'smart',speed:80,level:'easy',seed:5});});
-await p.evaluate(async()=>{for(let i=0;i<3000;i++){await new Promise(r=>setTimeout(r,4));const d=UI.dec;if(d&&isHuman(d.side)&&!UI.busy&&d.kind==='main'&&UI.g.time>=1)break;if(d&&isHuman(d.side)&&!UI.busy)answer(AI.decide(UI.g,d));}document.querySelector('#cover').style.display='none';fitMap();render();});
-await p.waitForTimeout(500);await p.screenshot({path:'/tmp/land1.png'});
-await p.evaluate(()=>{document.querySelector('#game').classList.remove('dopen');});await p.waitForTimeout(400);await p.screenshot({path:'/tmp/land2.png'});
-// doble toque en un hexágono con unidades
-const r=await p.evaluate(async()=>{const ok=h=>{const [x,y]=hexScreen(h);const yy=UI.py+y*UI.zoom;return yy>70&&yy<270;};const h=ALLHEX.find(h=>ok(h)&&UI.g.at(h).length>1)||ALLHEX.find(h=>ok(h)&&UI.g.at(h).length);document.querySelector('#hexinfo').style.display='none';
- const [x,y]=hexScreen(h);const box=document.querySelector('#mapbox').getBoundingClientRect();const cx=box.left+UI.px+x*UI.zoom,cy=box.top+UI.py+y*UI.zoom;return {h,cx,cy,n:UI.g.at(h).length};});
-console.log(JSON.stringify(r),errs,await p.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return e.id+'.'+e.className+' top='+document.querySelector('#top').getBoundingClientRect().height},[r.cx,r.cy]));
-await p.mouse.click(r.cx,r.cy);await p.waitForTimeout(80);await p.mouse.click(r.cx,r.cy);await p.waitForTimeout(400);
-console.log('hexinfo visible:',await p.evaluate(()=>getComputedStyle(document.querySelector('#hexinfo')).display),(await p.evaluate(()=>document.querySelector('#hexinfo').innerText)).slice(0,120).replace(/\n/g,' | '));
-await p.screenshot({path:'/tmp/land3.png'});await b.close();})();
+// Prueba del visor de PDF (servir la carpeta del repo en :8765)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8765/CombatCommanderEuropa.html');await p.waitForTimeout(1200);
+await p.evaluate(()=>openDocs('reglamento',1,'ambush'));await p.waitForTimeout(5000);
+const r1=await p.evaluate(()=>({cnt:document.querySelector('.pv-cnt').textContent,pg:+document.querySelector('.pv-pg').value,hl:document.querySelectorAll('.pv-hl div').length}));
+await p.check('.pv-all input');await p.fill('.pv-q','fuego');await p.waitForTimeout(4000);
+const r2=await p.evaluate(()=>({cnt:document.querySelector('.pv-cnt').textContent,doc:document.querySelector('.pv-sel').value,pg:+document.querySelector('.pv-pg').value,first:document.querySelector('.pv-hit.on')?.textContent.slice(0,40)}));
+console.log(JSON.stringify(r1),JSON.stringify(r2),errs);
+const ok=r1.hl>0&&r1.pg>1&&r2.doc&&r2.pg>1&&!errs.length;console.log(ok?'OK':'FALLO');await b.close();process.exit(ok?0:1)})();

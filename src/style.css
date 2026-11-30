@@ -353,3 +353,22 @@ html.emb{--gtop:48px}
 #hexinfo .ustat .pickb{flex:none;min-width:84px;min-height:48px;margin-left:auto}
 
 #rplbar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;gap:6px;align-items:center;background:rgba(20,24,30,.92);color:#fff;padding:6px 8px;border-radius:10px;max-width:calc(100vw - 16px);box-shadow:0 2px 10px #0008}#rplbar #rpltxt{font-size:12px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rplbar button{min-height:34px;padding:2px 10px}#rplshield{position:absolute;inset:0;z-index:40;background:transparent}
+/* visor de PDF */
+#pdfv{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#pdfv .pv-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--bar);border-bottom:1px solid var(--line)}
+#pdfv .pv-sel{flex:1 1 200px;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#pdfv .pv-sr,#pdfv .pv-nav{display:flex;gap:4px;align-items:center;flex:1 1 220px;min-width:0}
+#pdfv .pv-q{flex:1;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#pdfv .pv-pg{width:54px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;text-align:center}
+#pdfv button{min-width:38px;padding:6px 8px}#pdfv .pv-cnt{cursor:pointer;text-decoration:underline dotted}#pdfv .pv-cnt,#pdfv .pv-pt{font-size:12px;color:var(--mute);white-space:nowrap}
+#pdfv .pv-all{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:3px;white-space:nowrap}
+#pdfv .pv-res{max-height:30vh;overflow:auto;background:var(--panel);border-bottom:1px solid var(--line);padding:4px;font-size:13px}
+#pdfv .pv-hit{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px;font:inherit;color:var(--ink)}
+#pdfv .pv-hit.on{background:var(--accbg)}#pdfv .pv-hit span{color:var(--mute)}#pdfv .pv-hit i{color:var(--acc)}
+#pdfv .pv-body{flex:1;overflow:auto;position:relative;background:var(--mapbg);-webkit-overflow-scrolling:touch}
+#pdfv .pv-pages{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px;width:max-content;min-width:100%;box-sizing:border-box}
+#pdfv .pv-pg-w{position:relative;background:#fff;box-shadow:0 1px 6px #0008;margin:0 auto;flex:none}
+#pdfv canvas{display:block}#pdfv .pv-hl{position:absolute;inset:0;pointer-events:none}#pdfv .pv-hl div{position:absolute;background:rgba(255,214,0,.45);mix-blend-mode:multiply;border-radius:2px}
+#pdfv .pv-no{position:absolute;right:4px;bottom:2px;font-size:11px;color:#888}
+#pdfv .pv-msg{position:absolute;left:0;right:0;top:20px;text-align:center;padding:12px;color:var(--ink);max-width:560px;margin:0 auto}
+#docbtn{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:40;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:none}

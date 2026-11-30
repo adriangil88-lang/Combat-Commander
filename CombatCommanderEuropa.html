@@ -354,6 +354,25 @@ html.emb{--gtop:48px}
 #hexinfo .ustat .pickb{flex:none;min-width:84px;min-height:48px;margin-left:auto}
 
 #rplbar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;gap:6px;align-items:center;background:rgba(20,24,30,.92);color:#fff;padding:6px 8px;border-radius:10px;max-width:calc(100vw - 16px);box-shadow:0 2px 10px #0008}#rplbar #rpltxt{font-size:12px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rplbar button{min-height:34px;padding:2px 10px}#rplshield{position:absolute;inset:0;z-index:40;background:transparent}
+/* visor de PDF */
+#pdfv{position:fixed;inset:0;z-index:80;background:var(--bg);color:var(--ink);display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#pdfv .pv-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--bar);border-bottom:1px solid var(--line)}
+#pdfv .pv-sel{flex:1 1 200px;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#pdfv .pv-sr,#pdfv .pv-nav{display:flex;gap:4px;align-items:center;flex:1 1 220px;min-width:0}
+#pdfv .pv-q{flex:1;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+#pdfv .pv-pg{width:54px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;text-align:center}
+#pdfv button{min-width:38px;padding:6px 8px}#pdfv .pv-cnt{cursor:pointer;text-decoration:underline dotted}#pdfv .pv-cnt,#pdfv .pv-pt{font-size:12px;color:var(--mute);white-space:nowrap}
+#pdfv .pv-all{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:3px;white-space:nowrap}
+#pdfv .pv-res{max-height:30vh;overflow:auto;background:var(--panel);border-bottom:1px solid var(--line);padding:4px;font-size:13px}
+#pdfv .pv-hit{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px;font:inherit;color:var(--ink)}
+#pdfv .pv-hit.on{background:var(--accbg)}#pdfv .pv-hit span{color:var(--mute)}#pdfv .pv-hit i{color:var(--acc)}
+#pdfv .pv-body{flex:1;overflow:auto;position:relative;background:var(--mapbg);-webkit-overflow-scrolling:touch}
+#pdfv .pv-pages{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px;width:max-content;min-width:100%;box-sizing:border-box}
+#pdfv .pv-pg-w{position:relative;background:#fff;box-shadow:0 1px 6px #0008;margin:0 auto;flex:none}
+#pdfv canvas{display:block}#pdfv .pv-hl{position:absolute;inset:0;pointer-events:none}#pdfv .pv-hl div{position:absolute;background:rgba(255,214,0,.45);mix-blend-mode:multiply;border-radius:2px}
+#pdfv .pv-no{position:absolute;right:4px;bottom:2px;font-size:11px;color:#888}
+#pdfv .pv-msg{position:absolute;left:0;right:0;top:20px;text-align:center;padding:12px;color:var(--ink);max-width:560px;margin:0 auto}
+#docbtn{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));z-index:40;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 14px;display:none}
 </style></head><body>
 <div id="start"><div id="nojs" style="max-width:640px;margin:40px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#ece8dc">
 <h1 style="font-family:Georgia,serif">Combat Commander: Europa</h1>
@@ -3168,7 +3187,7 @@ const AI=(function(){
  const lsk=()=>LEVEL==='hard'?LSK:LSK+'_'+LEVEL;
  const basePrior=()=>LEVEL==='hard'?WH:W0;
  function lrnLoad(){const kk=lsk();if(LRNS[kk])return LRNS[kk];const B=basePrior();let L=null;try{const j=JSON.parse(localStorage.getItem(kk));if(j&&j.att&&j.def)L=j;}catch(e){}
-  if(!L)L={att:clone(B.att),def:clone(B.def),n:0,base:{att:null,def:null}};
+  if(!L){L={att:clone(B.att),def:clone(B.def),n:0,base:{att:null,def:null}};if(typeof AIW_HARD!=='undefined'&&AIW_HARD&&AIW_HARD.opt)L.opt=clone(AIW_HARD.opt);}
   for(const r of ['att','def'])for(const k in B[r])if(L[r][k]===undefined)L[r][k]=B[r][k];if(!L.opt)L.opt={};LRNS[kk]=L;return L;}
  function lrnSave(){try{const L=LRNS[lsk()];const ks=Object.keys(L.opt);if(ks.length>3000){ks.sort((a,b)=>L.opt[a].n-L.opt[b].n);for(const k of ks.slice(0,ks.length-2500))delete L.opt[k];}localStorage.setItem(lsk(),JSON.stringify(L));}catch(e){}}
  function beginLearn(role){const L=lrnLoad();const c={};for(const k in L[role])c[k]=Math.max(0,L[role][k]*(1+(Math.random()-0.5)*0.3)+(L[role][k]===0?Math.random()*0.03:0));CAND=CAND||{};CAND[role]=c;EPR=EPR||{};EPR[role]=[];}
@@ -3181,6 +3200,7 @@ const AI=(function(){
  function abortLearn(){CAND=null;EPR=null;}
  function learnInfo(){const L=lrnLoad();return {n:L.n};}
  function learnDump(){return JSON.parse(JSON.stringify(lrnLoad()));}
+ function importLearn(j){const L=lrnLoad();for(const r of ['att','def'])if(j[r])for(const k in j[r])L[r][k]=j[r][k];if(j.opt)L.opt=clone(j.opt);L.n=j.n||L.n;}
  function resetLearn(){LRNS={};CAND=null;EPR=null;try{localStorage.removeItem(LSK);localStorage.removeItem(LSK+'_mid');}catch(e){}}
  function hardTable(){const L=lrnLoad();const t={att:L.att,def:L.def};if(CAND){for(const r in CAND)t[r]=CAND[r];}return t;}
  const TABLES={easy:WE,get mid(){return hardTable();},get hard(){return hardTable();}},NOISE={easy:1.3,mid:0,hard:0};
@@ -3445,7 +3465,7 @@ const AI=(function(){
   if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(pick.key);
   return pick.v;}
  function decide(g,d){const h=decide0(g,d);try{return optWrap(g,d,h);}catch(e){return h;}}
- return {decide,pBreak,moveGain,hexValue,reachable,W0,setLevel,beginLearn,endLearn,abortLearn,learnInfo,learnDump,assaultPlan,resetLearn};
+ return {decide,pBreak,moveGain,hexValue,reachable,W0,setLevel,beginLearn,endLearn,abortLearn,learnInfo,learnDump,importLearn,assaultPlan,resetLearn};
 })();
 
 // ===== Interfaz =====
@@ -4300,6 +4320,98 @@ window.addEventListener('load',()=>{const T=$('#tools');if(!T)return;const b=el(
  b.onclick=e=>{e.stopPropagation();SET.aicam=SET.aicam==='norm'?'half':SET.aicam==='half'?'off':'norm';setSave();syncCamBtn();toast('Cámara de la IA: '+(SET.aicam==='off'?'apagada':SET.aicam==='half'?'velocidad ½':'velocidad normal'));};T.append(b);syncCamBtn();});
 // el tap en el mapa no actúa durante la repetición
 const _tap=tapAt;tapAt=function(){if(UI.replay)return;return _tap.apply(this,arguments);};
+})();
+
+// ===== ui6: visor de documentos PDF (reglas, hojas de ayuda, escenarios) con desplegable y buscador =====
+(function(){
+const BASE='pdf/';let IDX=null,PDFJS=null,cur=null,state={q:'',hits:[],hi:-1,scale:1,all:false};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const web=/^https?:/.test(location.protocol);
+async function loadIdx(){if(IDX)return IDX;const r=await fetch(BASE+'index.json');IDX=(await r.json()).docs;IDX.forEach(d=>d.n=d.text.map(norm));return IDX;}
+async function loadLib(){if(PDFJS)return PDFJS;PDFJS=await import(new URL(BASE+'lib/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL(BASE+'lib/pdf.worker.min.mjs',location.href).href;return PDFJS;}
+let root=null;
+function build(){root=el('div','');root.id='pdfv';root.innerHTML=`<div class="pv-bar"><button class="pv-x" title="Cerrar">✕</button><select class="pv-sel" aria-label="Documento"></select>
+<div class="pv-sr"><input class="pv-q" type="search" placeholder="Buscar palabra…" autocomplete="off"><button class="pv-prev" title="Anterior">▲</button><button class="pv-next" title="Siguiente">▼</button><span class="pv-cnt"></span></div>
+<div class="pv-nav"><button class="pv-pm" title="Página anterior">‹</button><input class="pv-pg" type="number" min="1" inputmode="numeric"><span class="pv-pt"></span><button class="pv-pp" title="Página siguiente">›</button>
+<button class="pv-zm" title="Alejar">−</button><button class="pv-zp" title="Acercar">+</button><label class="pv-all"><input type="checkbox"> todos</label></div></div>
+<div class="pv-res" hidden></div><div class="pv-body"><div class="pv-pages"></div><div class="pv-msg"></div></div>`;document.body.append(root);
+ const q=s=>root.querySelector(s);
+ q('.pv-x').onclick=close;
+ q('.pv-sel').onchange=e=>openDoc(e.target.value,1);
+ q('.pv-q').oninput=e=>{clearTimeout(build.t);build.t=setTimeout(()=>doSearch(e.target.value),180);};
+ q('.pv-q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();step(e.shiftKey?-1:1);}};
+ q('.pv-cnt').onclick=()=>{const R=Q('.pv-res');R.hidden=!R.hidden;};q('.pv-next').onclick=()=>step(1);q('.pv-prev').onclick=()=>step(-1);
+ q('.pv-pm').onclick=()=>goPage(cur.page-1);q('.pv-pp').onclick=()=>goPage(cur.page+1);
+ q('.pv-pg').onchange=e=>goPage(+e.target.value||1);
+ q('.pv-zp').onclick=()=>zoom(1.25);q('.pv-zm').onclick=()=>zoom(0.8);
+ q('.pv-all input').onchange=e=>{state.all=e.target.checked;doSearch(q('.pv-q').value);};
+ document.addEventListener('keydown',e=>{if(root.style.display==='flex'&&e.key==='Escape')close();});
+ q('.pv-body').addEventListener('scroll',()=>{clearTimeout(build.s);build.s=setTimeout(onScroll,80);});
+ // pellizco para zoom
+ const pts=new Map();let d0=0,s0=1;const B=q('.pv-body');
+ B.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const[a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);s0=state.scale;}});
+ B.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0){const[a,b]=[...pts.values()];const f=Math.hypot(a[0]-b[0],a[1]-b[1])/d0;state._pz=s0*f;B.style.setProperty('--pz',f);}});
+ const end=e=>{pts.delete(e.pointerId);if(pts.size<2&&d0){d0=0;B.style.removeProperty('--pz');if(state._pz){setScale(state._pz);state._pz=0;}}};
+ B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end);
+ return root;}
+const Q=s=>root.querySelector(s);
+function msg(t){Q('.pv-msg').textContent=t||'';Q('.pv-msg').style.display=t?'block':'none';}
+async function open(docId,page,query){
+ if(!root)build();root.style.display='flex';document.body.classList.add('pv-open');
+ msg('Cargando…');
+ try{await loadIdx();}catch(e){msg(web?'No se pudo cargar el índice de documentos (¿sin conexión y aún no descargado?).':'Los documentos PDF solo están disponibles en la versión web del juego (https://adriangil88-lang.github.io/Combat-Commander/). Este archivo suelto no los incluye por su tamaño (≈90 MB).');return;}
+ const sel=Q('.pv-sel');if(!sel.options.length){let g='',og=null;for(const d of IDX){if(d.group!==g){g=d.group;og=document.createElement('optgroup');og.label=g;sel.append(og);}const o=document.createElement('option');o.value=d.id;o.textContent=`${d.title} · ${d.pages} pág.`;og.append(o);}}
+ if(query!==undefined){Q('.pv-q').value=query;state.q=query;}
+ await openDoc(docId||(cur&&cur.d.id)||IDX[0].id,page||1);if(Q('.pv-q').value)doSearch(Q('.pv-q').value);}
+function close(){if(root){root.style.display='none';document.body.classList.remove('pv-open');}}
+async function openDoc(id,page){const d=IDX.find(x=>x.id===id);if(!d)return;Q('.pv-sel').value=id;
+ if(cur&&cur.d.id===id){goPage(page);return;}
+ if(cur&&cur.pdf){try{cur.pdf.destroy();}catch(e){}}
+ cur={d,page:1,pdf:null,pages:[],vp:[]};const host=Q('.pv-pages');host.innerHTML='';msg('Cargando '+d.title+' ('+(d.bytes/1048576).toFixed(1)+' MB)…');
+ try{const lib=await loadLib();const task=lib.getDocument({url:new URL(BASE+d.file,location.href).href,cMapUrl:new URL(BASE+'lib/cmaps/',location.href).href,cMapPacked:true,disableAutoFetch:false,rangeChunkSize:262144});
+  task.onProgress=p=>{if(cur&&cur.d===d&&!cur.pdf&&p.total)msg('Cargando '+d.title+'… '+Math.round(100*p.loaded/p.total)+'%');};
+  const pdf=await task.promise;if(!cur||cur.d!==d)return;cur.pdf=pdf;
+  const p1=await pdf.getPage(1);cur.base=p1.getViewport({scale:1});
+  for(let i=1;i<=pdf.numPages;i++){const w=el('div','pv-pg-w');w.dataset.p=i;w.innerHTML='<canvas></canvas><div class="pv-hl"></div><span class="pv-no">'+i+'</span>';host.append(w);cur.pages.push(w);}
+  fitWidth();msg('');goPage(page);if(Q('.pv-q').value)markHits();}
+ catch(e){msg('No se pudo abrir el PDF: '+(e&&e.message||e)+(web?'':' (abre el juego desde la versión web)'));}}
+function fitWidth(){const B=Q('.pv-body');const w=Math.max(260,B.clientWidth-16);state.scale=w/cur.base.width;sizeAll();}
+function setScale(s){const B=Q('.pv-body');const frac=B.scrollTop/Math.max(1,B.scrollHeight);state.scale=Math.max(.3,Math.min(5,s));sizeAll();B.scrollTop=frac*B.scrollHeight;}
+function zoom(f){setScale(state.scale*f);}
+function sizeAll(){if(!cur)return;const w=cur.base.width*state.scale,h=cur.base.height*state.scale;for(const p of cur.pages){p.style.width=w+'px';p.style.height=h+'px';p._done=0;const c=p.firstChild;c.width=c.height=0;c.style.width=w+'px';c.style.height=h+'px';p.querySelector('.pv-hl').innerHTML='';}onScroll();}
+function visible(){const B=Q('.pv-body'),r=B.getBoundingClientRect();const v=[];for(const p of cur.pages){const b=p.getBoundingClientRect();if(b.bottom>r.top-r.height&&b.top<r.bottom+r.height)v.push(p);}return v;}
+function onScroll(){if(!cur||!cur.pdf)return;const B=Q('.pv-body'),r=B.getBoundingClientRect();let best=cur.page,bd=1e9;
+ for(const p of visible()){render(p);const b=p.getBoundingClientRect();const d=Math.abs(b.top+b.height/2-(r.top+r.height/2));if(d<bd){bd=d;best=+p.dataset.p;}}
+ cur.page=best;Q('.pv-pg').value=best;Q('.pv-pt').textContent='/ '+cur.d.pages;}
+async function render(p){if(p._done||p._busy)return;p._busy=1;const n=+p.dataset.p,d=cur.d,sc=state.scale;try{const pg=await cur.pdf.getPage(n);if(!cur||cur.d!==d||sc!==state.scale){p._busy=0;return;}
+  const dpr=Math.min(window.devicePixelRatio||1,2);const vp=pg.getViewport({scale:sc*dpr});const c=p.firstChild;c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;p._done=1;p._pg=pg;drawHl(p);}catch(e){}p._busy=0;}
+function goPage(n){if(!cur)return;n=Math.max(1,Math.min(cur.d.pages,n|0));cur.page=n;const p=cur.pages[n-1];if(!p)return;Q('.pv-body').scrollTop=p.offsetTop-4;Q('.pv-pg').value=n;Q('.pv-pt').textContent='/ '+cur.d.pages;onScroll();}
+// ---- búsqueda ----
+function snippet(t,nq,k){const i=norm(t).indexOf(nq);const a=Math.max(0,i-40),b=Math.min(t.length,i+nq.length+60);return(a?'…':'')+t.slice(a,b)+(b<t.length?'…':'');}
+function doSearch(q,keep){state.q=q;const nq=norm(q.trim());const R=Q('.pv-res');state.hits=[];state.hi=-1;
+ if(nq.length<2){R.hidden=true;R.innerHTML='';Q('.pv-cnt').textContent='';if(cur)markHits();return;}
+ const docs=state.all?IDX:IDX.filter(d=>cur&&d.id===cur.d.id);
+ for(const d of docs)d.n.forEach((t,i)=>{let c=0,k=-1;while((k=t.indexOf(nq,k+1))>=0)c++;if(c)state.hits.push({d,page:i+1,c,s:snippet(d.text[i],nq)});});
+ const tot=state.hits.reduce((a,h)=>a+h.c,0);Q('.pv-cnt').textContent=state.hits.length?`${tot} en ${state.hits.length} pág.`:'sin resultados';
+ R.hidden=!state.hits.length&&!state.all;R.innerHTML='';
+ if(!state.hits.length){R.hidden=false;R.textContent=cur&&cur.d.group&&/hojas-ayuda|cronologico/.test(cur.d.id)?'Este documento es en gran parte imagen (sin texto buscable); prueba "todos" para buscar en el resto.':'Sin coincidencias.';return;}
+ state.hits.forEach((h,i)=>{const b=el('button','pv-hit');b.innerHTML=(state.all?`<b>${h.d.title.split(' (')[0]}</b> · `:'')+`p.${h.page} <i>×${h.c}</i> <span></span>`;b.querySelector('span').textContent=h.s;b.onclick=()=>pick(i);R.append(b);});
+ if(!keep)pick(0);else if(cur){markHits();}}
+async function pick(i){const h=state.hits[i];if(!h)return;state.hi=i;[...Q('.pv-res').children].forEach((b,j)=>b.classList.toggle('on',j===i));
+ if(!cur||cur.d.id!==h.d.id)await openDoc(h.d.id,h.page);if(cur&&cur.d.id===h.d.id){goPage(h.page);await new Promise(r=>setTimeout(r,60));goPage(h.page);}markHits();Q('.pv-cnt').textContent=`${i+1}/${state.hits.length} pág.`;
+ const b=Q('.pv-res').children[i];if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'});}
+function step(d){if(!state.hits.length)return;pick((state.hi+d+state.hits.length)%state.hits.length);}
+function markHits(){if(!cur)return;for(const p of cur.pages){p.querySelector('.pv-hl').innerHTML='';if(p._done)drawHl(p);}}
+async function drawHl(p){const nq=norm((state.q||'').trim());const hl=p.querySelector('.pv-hl');hl.innerHTML='';if(nq.length<2||!p._pg)return;const pg=p._pg;
+ const tc=await pg.getTextContent();const vp=pg.getViewport({scale:state.scale});const T=PDFJS.Util.transform;
+ for(const it of tc.items){if(!it.str)continue;const s=norm(it.str);let k=-1;while((k=s.indexOf(nq,k+1))>=0){
+  const m=T(vp.transform,it.transform);const fh=Math.hypot(m[2],m[3]);const w=it.width*state.scale;const x=m[4]+w*k/s.length,ww=w*nq.length/s.length;
+  const d=document.createElement('div');d.style.cssText=`left:${x}px;top:${m[5]-fh}px;width:${ww}px;height:${fh*1.15}px`;hl.append(d);}}}
+window.openDocs=open;window.closeDocs=close;
+window.addEventListener('load',()=>{const sb=el('button','');sb.id='docbtn';sb.textContent='📖 Reglas y documentos';sb.onclick=()=>open();document.body.append(sb);
+ const sv=()=>{const st=$('#start');sb.style.display=(st&&st.style.display!=='none'&&getComputedStyle(st).display!=='none')?'block':'none';};sv();setInterval(sv,700);
+ const t=$('#tools');if(t){const b=el('button','','📖');b.title='Reglas, hojas de ayuda y escenarios (PDF)';b.onclick=e=>{e.stopPropagation();open();};b.onpointerdown=e=>e.stopPropagation();t.append(b);}});
 })();
 </script><script>window.OFFLINE_CFG={key:'cc',data:'cc-data',list:async function(){return await (await fetch('offline-files.json')).json()}};</script><script>/* offline.js — descarga y comprobación del modo sin conexión, con aviso visible.
    Configuración (antes de cargar este archivo):

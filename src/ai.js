@@ -122,7 +122,7 @@ const AI=(function(){
   const byOrd={};for(const o of cards){const ord=CARDS[o.card].ord;(byOrd[ord]=byOrd[ord]||[]).push(o);}
   const OL=LEVEL==='easy'?null:lrnLoad();const octx=OL?optCtx(g,s,{kind:'ord'}):'';
   const obias=ord=>{if(!OL)return 0;const e=OL.opt[octx+'|'+ord];if(!e)return (Math.random()-0.5)*0.12;const lam=e.n/(e.n+12);return (e.m-0.5)*1.2*lam+(Math.random()-0.5)*0.12*(1-lam);};
-  const consider=(ord,score,extra)=>{if(byOrd[ord]){score+=obias(ord);if(score>best.score)best={v:byOrd[ord][0].v,score,ord,extra};}};
+  const consider=(ord,score,extra)=>{if(byOrd[ord]){if(score>0.05)score+=obias(ord);if(score>best.score)best={v:byOrd[ord][0].v,score,ord,extra};}};
   if(byOrd.fire){const f=fireOptions(g,s);if(f.length)consider('fire',f[0].score*WR(g,s).fireK+0.2,{fire:f[0]});}
   if(byOrd.recover){const n=g.onMap(s).filter(u=>u.broken).reduce((a,u)=>a+VAL(g,u)*pLt(g.morale(u)),0)+g.onMap(s).filter(u=>u.sup).length*0.3;consider('recover',n*1.1);}
   if(byOrd.rout&&!g.P[OTHER[s]].rr){const n=g.onMap(OTHER[s]).filter(u=>u.broken).reduce((a,u)=>{const ml=g.morale(u);let p=0;for(let i=2;i<=12;i++)if(i>ml)p+=P2[i]*(g.edgeDist(u.hex,u.side)<i-ml?1.6:0.8);return a+p*VAL(g,u);},0);consider('rout',n*1.2);}

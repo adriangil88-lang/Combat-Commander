@@ -3,7 +3,7 @@ d=json.load(open('build/data.json'))
 js='const DATA='+json.dumps(d,separators=(',',':'))+';\n'
 parts=[js,open('build/images.js').read(),open('build/rulesdb.js').read(),open('build/cardimgs.js').read(),open('build/objimgs.js').read()]
 import os
-for f in ['scen','core','game','flow','events','resist','rand','rsg','ai','ui','ui2','help','ui3','ui4']:
+for f in ['scen','core','game','flow','events','resist','rand','rsg','ai','ui','ui2','help','ui3','ui4','ui5']:
     if f=='ai': parts.append('const AIW_HARD='+(open('build/aiw.json').read() if os.path.exists('build/aiw.json') else 'null')+';')
     parts.append(open(f'src/{f}.js').read())
 css=open('src/style.css').read()

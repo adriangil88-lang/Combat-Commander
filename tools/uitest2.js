@@ -1,23 +1,15 @@
+// Prueba de cámara guía y repetición del turno rival. Uso: node tools/uitest2.js
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
-const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,200));});
-await p.goto('file:///home/claude/cce/build/CombatCommanderEuropa.html');await p.waitForTimeout(600);
-await p.evaluate(()=>{SET.speed=0;SET.auto=true;newGame({scen:1,mode:'ai',human:['A'],askInit:'smart',speed:0,level:'easy',seed:5});});
-await p.waitForTimeout(800);
-// llega a una decisión main humana
-const info=await p.evaluate(async()=>{for(let i=0;i<3000&&!(UI.dec&&UI.dec.kind==='main'&&isHuman(UI.dec.side)&&!UI.busy);i++){await new Promise(r=>setTimeout(r,5));if(UI.dec&&isHuman(UI.dec.side)&&!UI.busy&&UI.dec.kind!=='main')answer(AI.decide(UI.g,UI.dec));}
- const o=UI.dec.opts.find(x=>x.card&&!x.disabled);faqOpen(UI.dec,o?o.v:undefined);await new Promise(r=>setTimeout(r,600));
- return {kind:UI.dec.kind,faq:document.querySelector('.faqbox')?document.querySelector('.faqbox').innerText.slice(0,400):null};});
-console.log(JSON.stringify(info));
-await p.screenshot({path:'/tmp/faq.png'});
-// confirmación
-const c=await p.evaluate(async()=>{document.querySelector('#cover').style.display='none';SET.confirm=true;const d=UI.dec;const o=d.opts.find(x=>x.card&&!x.disabled);answer(o.v);
- const shown=document.querySelector('#cover').style.display==='flex'&&/Confirmar acción/.test(document.querySelector('#cover').innerText);const n0=UI.g.answers.length;
- const btn=[...document.querySelectorAll('#cover button')].find(b=>b.textContent==='Cancelar');btn.click();const n1=UI.g.answers.length;
- answer(o.v);[...document.querySelectorAll('#cover button')].find(b=>b.textContent==='Confirmar').click();await new Promise(r=>setTimeout(r,100));
- return {shown,cancelOk:n0===n1,afterConfirm:UI.g.answers.length>n1};});
-console.log(JSON.stringify(c));
-// buscador del reglamento
-const q=await p.evaluate(async()=>{SET.confirm=false;UI.tab='rules';renderPane();await new Promise(r=>setTimeout(r,500));const i=document.querySelector('#pane input');i.value='ambush';i.oninput();await new Promise(r=>setTimeout(r,500));return document.querySelector('#pane').innerText.slice(0,300);});
-console.log(q);
-console.log('errores:',errs.slice(0,5));await b.close();})();
+const errs=[];p.on('pageerror',e=>errs.push(String(e.stack||e).slice(0,500)));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,200));});
+await p.goto('file:///home/claude/cce/build/CombatCommanderEuropa.html');await p.waitForTimeout(800);
+const r=await p.evaluate(async()=>{
+ SET.tut=true;SET.aicam='norm';newGame({scen:1,mode:'ai',human:['A'],askInit:'smart',speed:30,level:'mid',seed:5});enterGame&&0;
+ let n=0,moved=0;const px0=UI.px,py0=UI.py,z0=UI.zoom;let cam=0;
+ for(let i=0;i<3000&&UI.dec;i++){await new Promise(r=>setTimeout(r,8));const d=UI.dec;if(!d)break;if(UI.busy){if(UI.px!==px0||UI.zoom!==z0)cam=1;continue;}
+  if(!isHuman(d.side))continue;answer(AI.decide(UI.g,d));n++;if(UI.rtPrev&&UI.rtPrev.a1>UI.rtPrev.a0&&n>40)break;}
+ const T=rivalTurnTrail();const out={n,cam,hasT:!!T,a0:T&&T.a0,a1:T&&T.a1,answersBefore:UI.g.answers.length};
+ if(T){const g=UI.g;replayTurn(T);out.rplOn=!!UI.replay;out.barOn=document.getElementById('rplbar').style.display;SET.aicam='half';
+  const t0=Date.now();while(UI.replay&&Date.now()-t0<60000)await new Promise(r=>setTimeout(r,100));out.done=!UI.replay;out.sameG=UI.g===g;out.answersAfter=UI.g.answers.length;out.decBack=!!UI.dec;}
+ return out;});
+console.log(JSON.stringify(r),'errores:',errs.slice(0,5));await b.close();})();

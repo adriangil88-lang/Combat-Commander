@@ -1,11 +1,13 @@
+// Prueba del deshacer limitado. Uso: node tools/uitest3.js
 const {chromium}=require('playwright');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
-const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text().slice(0,200));});
-await p.goto('file:///home/claude/cce/build/CombatCommanderEuropa.html');await p.waitForTimeout(600);
-await p.evaluate(()=>{SET.speed=80;newGame({scen:1,mode:'ai',human:['L'],askInit:'smart',speed:80,level:'easy',seed:5});});
-const r=await p.evaluate(async()=>{let paths=0,evs=0,seenTrail=0,anim=0;const oa=Element.prototype.animate;Element.prototype.animate=function(...a){anim++;return oa.apply(this,a);};
- for(let i=0;i<4000&&UI.dec;i++){await new Promise(r=>setTimeout(r,4));const d=UI.dec;if(!d)break;if(UI.trail){seenTrail=1;paths=Math.max(paths,Object.keys(UI.trail.paths).length);evs=Math.max(evs,UI.trail.ev.length);}
-  if(isHuman(d.side)&&!UI.busy)answer(AI.decide(UI.g,d));if(UI.g.answers.length>700)break;}
- return {paths,evs,seenTrail,anim,svg:document.querySelector('#ov').innerHTML.includes('trlpath'),box:!!document.querySelector('.trlbox')};});
-console.log(JSON.stringify(r),'errores:',errs.slice(0,4));
-await p.screenshot({path:'/tmp/trail.png'});await b.close();})();
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});
+const errs=[];p.on('pageerror',e=>errs.push(String(e).slice(0,200)));
+await p.goto('file:///home/claude/cce/build/CombatCommanderEuropa.html');await p.waitForTimeout(800);
+const r=await p.evaluate(async()=>{SET.tut=true;newGame({scen:1,mode:'ai',human:['A'],askInit:'smart',speed:0,level:'easy',seed:5});
+ const out={ok:0,blocked:0,otherTurn:0,msgs:[]};let k=0;
+ for(let i=0;i<4000&&UI.dec;i++){await new Promise(r=>setTimeout(r,1));const d=UI.dec;if(!d)break;if(UI.busy)continue;if(!isHuman(d.side))continue;
+  answer(AI.decide(UI.g,d));k++;
+  if(k%7===0){const n0=UI.g.answers.length,g0=UI.g;undo();const t=document.getElementById('toast').textContent;out.msgs.push(t.slice(0,60));if(UI.g!==g0&&UI.g.answers.length<n0)out.ok++;else if(/azar/.test(t))out.blocked++;else if(/turno actual/.test(t))out.otherTurn++;}
+  if(k>140)break;}
+ out.msgs=[...new Set(out.msgs)].slice(0,5);return out;});
+console.log(JSON.stringify(r),'errores:',errs.slice(0,5));await b.close();})();

@@ -81,11 +81,17 @@ function needsSecrecy(d){return true;}
 function cover(s){const c=$('#cover');c.innerHTML='';c.style.display='flex';c.append(el('h2','',`Turno de decisión: ${SIDENAME[s]} (${NATNAME[UI.g.P[s].nat]})`),el('div','','Pasa el dispositivo. La mano del otro jugador queda oculta.'));
  const b=el('button','pri','Estoy listo');b.onclick=()=>{c.style.display='none';render();};c.append(b);}
 function answer(a,fromAI){if(!fromAI&&SET.confirm&&UI.dec&&!UI._confirmed){return confirmAnswer(a);}UI._confirmed=false;return answerNow(a,fromAI);}
-function answerNow(a,fromAI){const g=UI.g;if(!fromAI)UI.undoStack.push({n:g.answers.length,rc:g.rc||0});
+function undoSnap(g){const me=UI.cfg.human[0]&&UI.cfg.human.length===1?UI.cfg.human[0]:(UI.dec&&UI.dec.side)||'A';const rv=OTHER[me];let dmg=0;for(const u of Object.values(g.units)){if(u.side!==me)continue;dmg+=u.loc==='cas'||u.loc==='gone'?3:u.loc==='map'?(u.broken?2:u.sup?1:0):0;}let ob=0;for(let n=1;n<=5;n++)if(g.objCtl&&g.objCtl[n]===rv)ob++;const vp=g.vp();return {me,dmg,ob,vp:me==='A'?vp:-vp,rc:g.rc||0,turn:g.turnNo};}
+function answerNow(a,fromAI){const g=UI.g;if(!fromAI)UI.undoStack.push(Object.assign({n:g.answers.length},undoSnap(g)));
  const _tp=trailPre(fromAI);if(!fromAI&&UI.cfg.net)netSend({t:'ans',n:g.answers.length,a});UI.sel=[];UI.dec=g.step(a);trailPost(_tp);if(!fromAI||g.answers.length%5===0)save();loop();}
-function undo(){const g=UI.g;if(UI.cfg.net){toast('No se puede deshacer en partida en red.');return;}while(UI.undoStack.length){const u=UI.undoStack.pop();if((g.rc||0)!==u.rc){toast('No se puede deshacer: ya se han revelado cartas.');UI.undoStack=[];return;}
-  const ans=g.answers.slice(0,u.n);const ng=new Game(UI.cfg.scen,UI.cfg.seed,gopts(UI.cfg));let d=ng.step();for(const a of ans){if(!d)break;d=ng.step(a);}UI.g=ng;UI.dec=d;UI.trail=null;UI.rt=null;UI.rtPrev=null;UI.prevPos=null;loop();return;}
- toast('Nada que deshacer.');}
+function undo(){const g=UI.g;if(UI.cfg.net){toast('No se puede deshacer en partida en red.');return;}
+ if(UI.replay)return;if(!UI.undoStack.length){toast('Nada que deshacer.');return;}
+ const u=UI.undoStack[UI.undoStack.length-1];const now=undoSnap(g);
+ if(u.turn!==now.turn){UI.undoStack=[];toast('Solo puedes deshacer acciones de tu turno actual.');return;}
+ const rnd=now.rc!==u.rc;const gain=now.vp<u.vp||now.dmg>u.dmg||now.ob>u.ob;
+ if(rnd&&gain){const why=[];if(now.vp<u.vp)why.push('puntos de victoria');if(now.dmg>u.dmg)why.push('bajas o supresión en tus unidades');if(now.ob>u.ob)why.push('control de objetivos');
+  UI.undoStack=[];toast('No se puede deshacer más: el rival obtuvo un beneficio ('+why.join(', ')+') por una mecánica de azar y al repetirlo podría no ser el mismo.');return;}
+ UI.undoStack.pop();const ans=g.answers.slice(0,u.n);const ng=new Game(UI.cfg.scen,UI.cfg.seed,gopts(UI.cfg));let d=ng.step();for(const a of ans){if(!d)break;d=ng.step(a);}UI.g=ng;UI.dec=d;UI.trail=null;UI.prevPos=null;loop();toast('Deshecho'+(UI.undoStack.filter(x=>x.turn===now.turn).length?' (aún puedes deshacer '+UI.undoStack.filter(x=>x.turn===now.turn).length+' más en este turno)':''));}
 function toast(t){sfx('tick');const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(UI.tt);UI.tt=setTimeout(()=>e.style.display='none',2600);}
 // ---------------- mapa ----------------
 function buildBoard(){const b=$('#board');b.innerHTML='';const img=el('img','map');img.src=IMAGES['map'+UI.g.B.id];b.append(img);

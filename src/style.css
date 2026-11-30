@@ -351,3 +351,5 @@ html.emb{--gtop:48px}
 #hexinfo{max-height:62%;overflow:auto}
 #hexinfo .ustat.selable{background:rgba(242,207,107,.08);border-radius:10px;padding:6px}
 #hexinfo .ustat .pickb{flex:none;min-width:84px;min-height:48px;margin-left:auto}
+
+#rplbar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;gap:6px;align-items:center;background:rgba(20,24,30,.92);color:#fff;padding:6px 8px;border-radius:10px;max-width:calc(100vw - 16px);box-shadow:0 2px 10px #0008}#rplbar #rpltxt{font-size:12px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rplbar button{min-height:34px;padding:2px 10px}#rplshield{position:absolute;inset:0;z-index:40;background:transparent}

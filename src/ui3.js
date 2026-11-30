@@ -46,7 +46,7 @@ function trailPre(fromAI){const g=UI.g,d=UI.dec;if(!g)return null;
  if(!d)return null;
  if(isHuman(d.side)){if(!fromAI)UI.trail=null;return null;}
  const watch=UI.cfg&&UI.cfg.human&&UI.cfg.human.length===0;
- if(!watch&&g.active===d.side&&(!UI.rt||UI.rt.turn!==g.turnNo||UI.rt.side!==d.side)){if(UI.rt&&UI.rt.side===d.side&&false)0;else{if(UI.rt)UI.rtPrev=UI.rt;UI.rt={paths:{},dead:{},hexes:{},ev:[],turn:g.turnNo,side:d.side};}}
+ if(!watch&&g.active===d.side&&(!UI.rt||UI.rt.turn!==g.turnNo||UI.rt.side!==d.side)){if(UI.rt&&UI.rt.side===d.side&&false)0;else{if(UI.rt)UI.rtPrev=UI.rt;UI.rt={paths:{},dead:{},hexes:{},ev:[],turn:g.turnNo,side:d.side,a0:g.answers.length,a1:g.answers.length};}}
  if(!UI.trail||(watch&&d.kind==='main'))UI.trail={paths:{},dead:{},hexes:{},ev:[],n0:g.log.length,side:d.side};
  return {snap:trailSnap(),n:g.log.length};}
 function trailMerge(T,tp,now,g){
@@ -57,7 +57,7 @@ function trailMerge(T,tp,now,g){
  for(const l of g.log.slice(tp.n)){const t=String(l.t).replace(/<[^>]+>/g,'');T.ev.push({c:l.c,t});if(/fire|elim|brk|vp/.test(l.c))for(const h of t.match(/\b[A-O]\d{1,2}\b/g)||[])if(ALLHEX.includes(h))T.hexes[h]=1;}}
 function trailPost(tp){if(!tp)return;const g=UI.g,now=trailSnap();
  if(UI.trail)trailMerge(UI.trail,tp,now,g);
- const rt=UI.rt;if(rt&&rt.turn===g.turnNo&&g.active===rt.side)trailMerge(rt,tp,now,g);}
+ const rt=UI.rt;if(rt&&rt.turn===g.turnNo&&g.active===rt.side){trailMerge(rt,tp,now,g);rt.a1=g.answers.length;}}
 function rivalTurnTrail(){ // jugadas del rival en el turno anterior completo
  const g=UI.g;if(!g||!UI.cfg||UI.cfg.human.length!==1)return null;const me=UI.cfg.human[0];
  if(g.active!==me)return UI.rt&&UI.rt.side!==me?UI.rt:null;return UI.rt&&UI.rt.side!==me?UI.rt:(UI.rtPrev||null);}

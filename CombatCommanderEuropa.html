@@ -3328,7 +3328,10 @@ const AI=(function(){
   const here=g.at(h,s);if(here.length>=2)v-=3*(here.length-1);if(u&&CAT[u.k].kind==='leader'&&here.some(x=>!g.isLeader(x)))v+=1.5;if(u&&!g.isLeader(u)&&here.some(x=>CAT[x.k].kind==='leader'))v+=0.6;
   if(g.hm[h].fort&&g.hm[h].fort!=='wire'&&g.hm[h].fort!=='mines')v+=2;
   return v+Math.random()*0.6;}
- function pickHexBy(d,f){let b=null,bs=-1e9;for(const o of d.opts){if(!o.hex)continue;const s=f(o.hex);if(s>bs){bs=s;b=o.v;}}return b!==null?b:d.opts[0].v;}
+ let RANK=null; // clasificación de la última elección de hexágono (para el aprendizaje por opción)
+ function pickHexBy(d,f){let b=null,bs=-1e9;const lst=[];for(const o of d.opts){if(!o.hex||o.disabled)continue;const s=f(o.hex);lst.push({v:o.v,hex:o.hex,s});if(s>bs){bs=s;b=o.v;}}lst.sort((x,y)=>y.s-x.s);RANK={kind:d.kind,list:lst};return b!==null?b:d.opts[0].v;}
+ const rndP=p=>LEVEL==='easy'?Math.random()<p:p>=0.5; // en Fácil se mantiene el azar; en los demás niveles manda el aprendizaje
+ const pickU=opts=>LEVEL==='easy'?opts[Math.floor(Math.random()*opts.length)].v:opts[0].v;
  function decide0(g,d){const s=d.side;const o=OTHER[s];const opts=d.opts.filter(x=>!x.disabled);
   const has=v=>opts.some(x=>x.v===v);const plan=g.aiPlan||{};
   try{
@@ -3376,7 +3379,7 @@ const AI=(function(){
     const b=bestAttack(g,s,ps,g.moveCtx&&g.moveCtx.ids);if(b&&b.score>0.35){g.aiFire=b;return 'fire';}}
    if(has('card')){const f=fireOptions(g,s).filter(x=>x.b.hex===h);const cnt=g.P[s].hand.filter(c=>CARDS[c].ord==='fire').length;if(f.length&&f[0].score>(cnt>1?0.45:0.7))return 'card';}
    return 'no';}
-  case 'init':{const r=d.roll;const w=r.why||'';if(/muerte|defensa|melé|retirada|minas|artillería|comisario|puntería/.test(w)&&Math.random()<0.7)return 'yes';return 'no';}
+  case 'init':{const r=d.roll;const w=r.why||'';if(/muerte|defensa|melé|retirada|minas|artillería|comisario|puntería/.test(w)&&rndP(0.7))return 'yes';return 'no';}
   case 'hiddenFort':return has('hm')?'hm':has('hw')?'hw':'no';
   case 'lightwounds':return 'yes';
   case 'ambush':return 'yes';
@@ -3408,7 +3411,7 @@ const AI=(function(){
   case 'support':{let b=opts[0].v,bs=-1;for(const x of opts){const v=x.v.includes('+')?3:x.v.includes('Squad')?2.5:x.v.startsWith('Radio')?2:1;if(v>bs){bs=v;b=x.v;}}return b;}
   case 'prfAsk':return g.at?'yes':'no';
   case 'prfHex':return pickHexBy(d,h=>{let v=0;for(const x of [h,...NB[h]]){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}const ob=g.B.h[h].obj?3:0;return v+ob;});
-  case 'elan':return g.sc.posture[s]==='attack'&&Math.random()<0.5?'yes':'no';
+  case 'elan':return g.sc.posture[s]==='attack'&&rndP(0.5)?'yes':'no';
   case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
   case 'retreat':case 'flee':{const u=g.units[d.unit];{const Wp=WR(g,s);return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*Wp.rtCov-enemyThreat(g,s,h)*Wp.rtThr+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length*Wp.rtLd);}}
   case 'routWho':return has(o)?o:opts[0].v;
@@ -3416,12 +3419,12 @@ const AI=(function(){
   case 'artySmoke':return 'he';
   case 'smokeShot':return 'no';
   case 'reserves':return '7@1';
-  case 'cellPlace':case 'cellMove':case 'romeroPlace':return opts[Math.floor(Math.random()*opts.length)].v;
-  case 'starOrArt':case 'starOrSmoke':case 'denyStar':case 'starRemove':return opts[Math.floor(Math.random()*opts.length)].v;
-  case 'meleeGren':case 'usnUse':case 'fists':return Math.random()<0.7?'yes':'no';
-  case 'streetFight':return opts[Math.floor(Math.random()*opts.length)].v;
-  case 'mustObjUnit':case 'mustObjHex':return opts[Math.floor(Math.random()*opts.length)].v;
-  case 'hidSet':return opts.filter(()=>Math.random()<0.5).map(x=>x.v);
+  case 'cellPlace':case 'cellMove':case 'romeroPlace':return pickU(opts);
+  case 'starOrArt':case 'starOrSmoke':case 'denyStar':case 'starRemove':return pickU(opts);
+  case 'meleeGren':case 'usnUse':case 'fists':return rndP(0.7)?'yes':'no';
+  case 'streetFight':return pickU(opts);
+  case 'mustObjUnit':case 'mustObjHex':return pickU(opts);
+  case 'hidSet':return opts.filter(()=>rndP(0.5)).map(x=>x.v);
   case 'reservePick':{const sorted=opts.slice().sort((a,b)=>VAL(g,g.units[a.v])-VAL(g,g.units[b.v]));return sorted.slice(0,d.multi.max).map(x=>x.v);}
   case 'mineopt':return 'no';
   case 'lipki':return 'keep';
@@ -3447,7 +3450,7 @@ const AI=(function(){
   if(d.multi)return opts.slice(0,d.multi.min).map(x=>x.v);
   const no=opts.find(x=>x.v==='no');return no?no.v:opts[0].v;}
   // ---- aprendizaje por decisión opcional (bandido contextual persistente) ----
- const OPTK=new Set(['init','lightwounds','ambush','noq','elan','meleeGren','usnUse','fists','dagger','airYes','prfAsk','mineopt','overDeploy','onPass','hiddenFort','defActs','opfire','fireActs','interrog','trapAsk','lipki','sightSrc','infilMode','forcePick','artySmoke','smokeShot','reserves','reinfSlot','exitSlot','streetFight','starOrArt','starOrSmoke','denyStar','starRemove','cellPlace','cellMove','romeroPlace','mustObjUnit','mustObjHex','meleeOrder','routWho','dropPick','ambushVictim','overstack','sniper','evUnit','evWpn','support','defOrder','hidWpn','infilMode','lightwounds']);
+ const OPTK=new Set(['srcSel','init','lightwounds','ambush','noq','elan','meleeGren','usnUse','fists','dagger','airYes','prfAsk','mineopt','overDeploy','onPass','hiddenFort','defActs','opfire','fireActs','interrog','trapAsk','lipki','sightSrc','infilMode','forcePick','artySmoke','smokeShot','reserves','reinfSlot','exitSlot','streetFight','starOrArt','starOrSmoke','denyStar','starRemove','cellPlace','cellMove','romeroPlace','mustObjUnit','mustObjHex','meleeOrder','routWho','dropPick','ambushVictim','overstack','sniper','evUnit','evWpn','support','defOrder','hidWpn','infilMode','lightwounds']);
  function optFeat(g,o){if(o.unit&&g.units[o.unit]){const u=g.units[o.unit];return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'')+(u.side===undefined?'':u.side);}
   const u=g.units[o.v];if(u&&u.k){return 'u'+CAT[u.k].kind+(u.broken?'B':'')+(u.wpn?'W':'');}
   if(o.hex&&g.hm[o.hex])return 'h'+g.hexCover(o.hex)+(g.B.h[o.hex].obj?'O':'')+(g.at(o.hex,OTHER[o.side||'A']).length?'E':'');return String(o.v);}
@@ -3464,7 +3467,28 @@ const AI=(function(){
   let r=Math.random()*tot,pick=items[0];for(const it of items){r-=it.p;if(r<=0){pick=it;break;}}
   if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(pick.key);
   return pick.v;}
- function decide(g,d){const h=decide0(g,d);try{return optWrap(g,d,h);}catch(e){return h;}}
+ const HEXK=new Set(['deploy','deployF','hidHex','reinf','supportHex','removeSmoke','evHex','prfHex','srHex','digin','dropHex','retreat','flee','mineAdj','sightHex','advDest','dropHex']);
+ const MULTIK=new Set(['discard','hidSet','reservePick']);
+ function banditPick(items,role){let N=0;for(const it of items)N+=it.e.n;const lam=N/(N+30);
+  for(const it of items){const ucb=0.25*Math.sqrt(Math.log(N+2)/(it.e.n+1));it.sc=it.prior*(1-lam)+it.e.m*lam+ucb*(1-0.5*lam);}
+  const T=0.12;let mx=-1e9;for(const it of items)mx=Math.max(mx,it.sc);let tot=0;for(const it of items){it.p=Math.exp((it.sc-mx)/T);tot+=it.p;}
+  let r=Math.random()*tot,pick=items[0];for(const it of items){r-=it.p;if(r<=0){pick=it;break;}}
+  if(EPR&&EPR[role]&&EPR[role].length<600)EPR[role].push(pick.key);return pick;}
+ function hexLearn(g,d,h){if(LEVEL==='easy'||!RANK||RANK.kind!==d.kind||RANK.list.length<2)return h;const s=d.side;const L=lrnLoad();const ctx=optCtx(g,s,d);const role=g.P[s].posture!=='defend'?'att':'def';
+  const top=RANK.list.slice(0,5);const pri=[0.6,0.2,0.1,0.06,0.04];
+  const items=top.map((x,i)=>{const key=ctx+'|H|'+optFeat(g,{hex:x.hex,v:x.v,side:s})+'|r'+i;return {v:x.v,key,e:L.opt[key]||{m:0.5,n:0},prior:pri[i]*1.2};});
+  return banditPick(items,role).v;}
+ function multiLearn(g,d,h){if(LEVEL==='easy'||!Array.isArray(h))return h;const s=d.side;const opts=d.opts.filter(x=>!x.disabled);if(opts.length>14||opts.length<2)return h;
+  const L=lrnLoad();const ctx=optCtx(g,s,d);const role=g.P[s].posture!=='defend'?'att':'def';const hs=new Set(h);const mx=d.multi&&d.multi.max!==undefined?d.multi.max:opts.length,mn=d.multi&&d.multi.min!==undefined?d.multi.min:0;
+  const feat=x=>x.card&&CARDS[x.card]?'c'+CARDS[x.card].ord:optFeat(g,x);const out=[];const rest=[];
+  for(const x of opts){const f=feat(x);const inK=ctx+'|M1|'+f,exK=ctx+'|M0|'+f;const was=hs.has(x.v);
+   const it=banditPick([{v:1,key:inK,e:L.opt[inK]||{m:0.5,n:0},prior:was?0.75:0.25},{v:0,key:exK,e:L.opt[exK]||{m:0.5,n:0},prior:was?0.25:0.75}],role);
+   (it.v?out:rest).push({v:x.v,was});}
+  let res=out.map(x=>x.v);
+  if(res.length>mx){res.sort((p,q)=>(hs.has(q)?1:0)-(hs.has(p)?1:0));res=res.slice(0,mx);}
+  if(res.length<mn){for(const x of rest.sort((p,q)=>(q.was?1:0)-(p.was?1:0))){if(res.length>=mn)break;res.push(x.v);}}
+  return res;}
+ function decide(g,d){RANK=null;const h=decide0(g,d);try{if(HEXK.has(d.kind))return hexLearn(g,d,h);if(d.multi&&MULTIK.has(d.kind))return multiLearn(g,d,h);return optWrap(g,d,h);}catch(e){return h;}}
  return {decide,pBreak,moveGain,hexValue,reachable,W0,setLevel,beginLearn,endLearn,abortLearn,learnInfo,learnDump,importLearn,assaultPlan,resetLearn};
 })();
 

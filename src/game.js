@@ -219,6 +219,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    return r;}}
  // ---------- avance del tiempo ----------
  *timeAdvance(s,why){
+  const _t0=this.time,_pre={A:this.P.A.hand.length+this.P.A.deck.length+this.P.A.disc.length,L:this.P.L.hand.length+this.P.L.deck.length+this.P.L.disc.length};if(this.audit)this.audit('timepre',{s,why,t:_t0,active:this.active});
   this.time++;this.L(`AVANCE DEL TIEMPO (${why}) → casilla ${this.time}.`,'time');
   this.reshuffle(s);
   if(this.sc.ssr.growL&&this.sc.ssr.growL[this.time]){this.P.L.surr+=3;this.P.L.orders++;this.L(`Refuerzo de la moral aliada: nivel de rendición ${this.P.L.surr}, ${this.P.L.orders} órdenes por turno.`);}
@@ -250,6 +251,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   if(this.sc.ssr.sniperAdv){this.inTrig++;try{yield* this.sniper(this.sc.ssr.sniperAdv);}finally{this.inTrig--;}}
   if(this.sc.ssr.cliff)yield* this.scaleCliff(this.sc.ssr.cliff);
   yield* this.resolveMelees(); // FAQ oficial 6.1.2: la melé de refuerzos se resuelve al terminar el ¡Tiempo!
+  if(this.audit)this.audit('timepost',{s,why,t0:_t0,t:this.time,pre:_pre,discS:this.P[s].disc.length,deckS:this.P[s].deck.length});
  }
  *applyFx(f){const x=f.side,P=this.P[x];
   if(f.surr){P.surr+=f.surr;this.L(`El nivel de rendición de ${SIDENAME[x]} sube a ${P.surr}.`);}

@@ -773,8 +773,8 @@ Object.assign(Game.prototype,{
   this.revealNoTime=false;const c=yield* this.reveal(s);const cd=CARDS[c];let h=sr;
   const r1=this.sc.ssr.radio1&&this.sc.ssr.radio1[s];
   const steps=r1&&hit?[]:hit||r1?[cd.w,cd.c]:Array(cd.c).fill(cd.w);
-  for(const d of steps){h=dirNeighbor(h,d);if(!h){this.L('La barrera se desvía fuera del mapa: sin efecto.','warn');return;}}
-  this.L(`Desvío (${cd.w}/${cd.c}): la barrera cae en ${h}.`,'fire');this.artyHex=h;if(this.audit)this.audit('deviate',{s,sr,hit,w:cd.w,c:cd.c,to:h,r1:!!r1});
+  for(const d of steps){const h0=h;h=dirNeighbor(h,d);if(this.audit)this.audit('devstep',{from:h0,k:d,to:h||null});if(!h){this.L('La barrera se desvía fuera del mapa: sin efecto.','warn');return;}}
+  this.L(`Desvío (${cd.w}/${cd.c}): la barrera cae en ${h}.`,'fire');this.artyHex=h;if(this.audit)this.audit('deviate',{s,sr,hit,w:cd.w,c:cd.c,to:h,r1:!!r1,steps:steps.slice()});
   if(star){(this.stars=this.stars||[]).push(h);this.L(`Bengala en ${h}: ilumina ese hexágono y los situados a 2 o menos (ignora el Obstáculo nocturno).`,'act');this.artyHex=null;return;}
   const area=r1?[h]:[h,...NB[h]];
   if(a==='smoke'){if(this.audit)this.audit('smokebarrage',{s,area:area.slice(),center:h,radio:r&&r.k});for(const x of area)this.putSmoke(x);if(this.sc.ssr.radioSmokeBreak&&this.sc.ssr.radioSmokeBreak[s]){r.broken=true;this.L('La radio queda averiada tras hacer humo (regla especial).','warn');}return;}

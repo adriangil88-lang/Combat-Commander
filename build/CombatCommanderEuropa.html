@@ -2629,6 +2629,7 @@ Object.assign(Game.prototype,{
   this.lastEvent={side:s,card:c,ev};
   this.L(`EVENTO para ${SIDENAME[s]}: ${EVES[ev]||ev}${ev==='breeze'?' (dirección '+cd.dir+')':''}.`,'event');
   yield* this.runEvent(s,ev,cd);
+  if(this.audit)this.audit('eventend',{s,card:c,ev});
   yield* this.resolveMelees();yield* this.updateControlG();},
  noFortEvent(){if(this.sc.ssr.frozen){this.L('Ultracongelados: el evento no tiene efecto.');return true;}return false;},
  closest(h,list,hexOf){let bd=99,res=[];for(const x of list){const d=hexDist(h,hexOf(x));if(d<bd){bd=d;res=[x];}else if(d===bd)res.push(x);}return res;},

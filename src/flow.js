@@ -485,6 +485,7 @@ Object.assign(Game.prototype,{
   if(r.jammed&&firingW.length){for(const w of firingW)if(!CAT[w.k].oneuse)this.breakWpn(w,'¡encasquillada!');}
   if(st.sus&&r.w===r.c){for(let i=0;i<st.sus;i++){const mg=firingW.filter(w=>w.loc==='unit'&&(CAT[w.k].mg||CAT[w.k].mortar));if(mg.length){const wv=mg.length===1?mg[0].id:yield this.ask(s,'sustainBreak','Fuego sostenido con dobles: elige el arma que se avería.',mg.map(w=>({v:w.id,label:esName(w.k)})));this.breakWpn(this.wpns[wv]||mg[0],'fuego sostenido con dobles');}}}
   for(const p of ps)if(p.w&&CAT[this.wpns[p.w].k].oneuse&&this.wpns[p.w].loc==='unit'){this.L(`${esName(this.wpns[p.w].k)} se consume.`,'minor');this.elimWpn(this.wpns[p.w]);}
+  if(this.audit)this.audit('attack',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,roll:r.sum,total,extra:total-fpFinal-r.sum,airb,usnv:total-fpFinal-r.sum-airb,night:g.night||0,art,flame,ctx:{smoke:!!ctx.smoke,moving:!!ctx.moving}});
   yield* this.defend(o,targets,total,{mort:ps.length>0&&ps.every(p=>p.w&&/Mortar/.test(this.wpns[p.w].k)),hasW:ps.some(p=>p.w||CAT[this.units[p.u].k].tank),art,flame,fromHexes:[...new Set(g.sts.map(t=>t.hex))],moving:ctx.moving,spray:st.spray});
  },
  refreshPieces(ps){const res=[];for(const p of ps){if(p.w){const w=this.wpns[p.w];if(!w||w.loc!=='unit'||w.broken)continue;const u=this.units[w.unit];if(!u||u.loc!=='map'||u.broken||u.sup)continue;res.push({u:u.id,w:w.id});}
@@ -524,13 +525,16 @@ Object.assign(Game.prototype,{
     if(a==='htrench'){this.hm[h].fort='foxholes';this.L(`${SIDENAME[o]} juega Pozos ocultos en ${h}.`,'act');}
     if(a==='hpill'){this.hm[h].fort='pillbox';this.L(`${SIDENAME[o]} juega Fortín oculto en ${h}.`,'act');}}
    const ml=this.morale(u,co);
+   if(this.audit)this.audit('defpre',{unit:u.id,k:u.k,hex:u.hex,ml,b:u.broken,sp:u.sup,art:!!f.art,flame:!!f.flame,mort:!!f.mort,mine:!!f.mine,creep:!!f.creep,hedge:!!(typeof hedge!=='undefined'&&hedge),wall:!!(typeof wall!=='undefined'&&wall),shingle:!!(typeof shingle!=='undefined'&&shingle)});
    const r=yield* this.roll(o,'defensa de '+esName(u.k),{bad:(hh,r)=>{const d=ml+r.sum;return hh===o?d<tot:d>=tot;}});
    const d=ml+r.sum;const moving=f.moving&&f.moving.has(u.id);
    this.L(`Defensa de ${esName(u.k)}: moral ${ml} + ${r.sum} = ${d} contra ${tot}.`,'roll');
+   const _pre=this.audit?{b:u.broken,sp:u.sup,hex:u.hex}:null;
    let vs=[u];if(u.loc!=='map'){if(!u.deployedInto)continue;vs=u.deployedInto.map(id=>this.units[id]).filter(x=>x&&x.loc==='map');} // E52.2: el resultado pendiente afecta a los dos equipos
    for(const v of vs){if(f.creep&&tot>2*d&&v.loc==='map'){this.L(`Barrera rodante: ${this.uname(v)} queda KO (ataque ${tot} más del doble que ${d}) y vuelve en la casilla 4 del Registro de Tiempo.`,'elim');if(v.hex&&this.hm[v.hex])v.hex=null;v.loc='time';v.slot=4;v.hid=1;continue;}
     if(d<tot||(d===tot&&moving))yield* this.breakUnit(v);
-   else if(d===tot)this.suppress(v);}}
+   else if(d===tot)this.suppress(v);}
+   if(this.audit)this.audit('def',{unit:u.id,k:u.k,hex:_pre.hex,ml,roll:r.sum,tot,moving:!!moving,pre:_pre,post:{loc:u.loc,b:u.broken,sp:u.sup},flags:{art:!!f.art,flame:!!f.flame,mort:!!f.mort,mine:!!f.mine,hedge:!!hedge,wall:!!wall,creep:!!f.creep,shingle:!!shingle},tot0:total});}
  },
  // ---------------- movimiento ----------------
  bridgeShut(us,to){const b=this.bridge;return !!(b&&b.n>0&&to===b.hex&&!(us&&us.length&&us.every(u=>u.side==='A'&&/Pionier/.test(u.k))));},
@@ -624,6 +628,7 @@ Object.assign(Game.prototype,{
    if(this.hm[here].fort==='mines')yield* this.mineAttack(g.us,here);
    g.us=g.us.filter(u=>u.loc==='map');if(!g.us.length)return moved;
    const tf=this.hm[here].fort,tt=this.hm[n].fort;g.trenchMove=(tf==='trench'&&['trench','bunker','pillbox'].includes(tt))||(tt==='trench'&&['bunker','pillbox'].includes(tf));if(this.sc.ssr.beachhead){const ct=x=>this.B.h[x].t==='CTrench',fs=['trench','bunker','pillbox'];if((ct(here)&&(ct(n)||fs.includes(tt)))||(ct(n)&&fs.includes(tf)))g.trenchMove=true;}/* N7.4 */
+   if(this.audit)this.audit('step',{ids:g.us.map(u=>u.id),from:here,to:n,cost,spent:g.spent,road:g.road,left,side:s,offered:opts.map(o=>o.v),costOpt:(opts.find(o=>o.v===n)||{}).cost});
    for(const u of g.us)u.hex=n;g.spent+=cost;moved=true;if(this.B.h[n].road)g.road=true;
    this.L(`${g.us.map(u=>esName(u.k)).join(', ')} entra en ${n} (${g.spent} PM gastados).`,'move');
    yield* this.updateControlG();
@@ -645,10 +650,11 @@ Object.assign(Game.prototype,{
   this.updateControl();
   if(!this.onMap(s).length)this.endByVP(`La última unidad de ${SIDENAME[s]} sale del mapa`);},
  *mineAttack(us,h){const att=OTHER[us[0].side];this.L(`¡Las minas de ${h} atacan!`,'fire');
-  const r=yield* this.roll(att,'ataque de minas',{bad:(hh,r)=>hh===att?r.sum<=5:r.sum>=9});const tot=this.mineFP+r.sum;this.L(`Minas: PF ${this.mineFP} + ${r.sum} = ${tot}.`,'fire');
-  for(const u of us){if(u.loc!=='map')continue;const ml=this.st(u).ml;const d=yield* this.roll(u.side,'defensa contra minas',{bad:(hh,r)=>hh===u.side?r.sum<=5:r.sum>=9});const t=ml+d.sum;
+  const r=yield* this.roll(att,'ataque de minas',{bad:(hh,r)=>hh===att?r.sum<=5:r.sum>=9});const tot=this.mineFP+r.sum;this.L(`Minas: PF ${this.mineFP} + ${r.sum} = ${tot}.`,'fire');if(this.audit)this.audit('mine',{h,fp:this.mineFP,roll:r.sum,tot});
+  for(const u of us){if(u.loc!=='map')continue;const _pb=u.broken,_ps=u.sup,_pv=u.vet;const ml=this.st(u).ml;const d=yield* this.roll(u.side,'defensa contra minas',{bad:(hh,r)=>hh===u.side?r.sum<=5:r.sum>=9});const t=ml+d.sum;
    this.L(`${esName(u.k)}: moral ${ml} + ${d.sum} = ${t}.`,'roll');const mv=this.moveCtx&&this.moveCtx.ids.has(u.id);
-   if(t<tot||(t===tot&&mv))yield* this.breakUnit(u,'minas');else if(t===tot)this.suppress(u,'minas');}
+   if(t<tot||(t===tot&&mv))yield* this.breakUnit(u,'minas');else if(t===tot)this.suppress(u,'minas');
+   if(this.audit)this.audit('minedef',{unit:u.id,k:u.k,hex:h,ml,roll:d.sum,t,tot,mv:!!mv,pre:{b:_pb,sp:_ps,vet:_pv},post:{loc:u.loc,b:u.broken,sp:u.sup},rep:this.replaced&&this.replaced.includes(u.id)});}
   if(this.sc.ssr.mineOnce&&this.hm[h].fort==='mines'){delete this.hm[h].fort;this.L(`Las minas de ${h} se agotan.`);}},
  *reactToMove(s,g,h,ctx,advance){const o=OTHER[s];
   // minas / alambrada ocultas
@@ -714,10 +720,12 @@ Object.assign(Game.prototype,{
   this.L(`${SIDENAME[s]} retira todos sus indicadores de supresión.`);
   const br=this.onMap(s).filter(u=>u.broken).sort((a,b)=>(this.isLeader(b)?1:0)-(this.isLeader(a)?1:0));
   while(br.length){let u=br[0];if(br.length>1){const v=yield this.ask(s,'recOrder','Recuperar: elige qué unidad dañada hace ahora su tirada de reagrupamiento.',br.map(x=>({v:x.id,label:`${this.uname(x)} en ${x.hex}`,unit:x.id,hex:x.hex})));if(this.units[v]&&br.includes(this.units[v]))u=this.units[v];}
-   br.splice(br.indexOf(u),1);if(u.loc!=='map'||!u.broken)continue;const ml=this.morale(u);
+   br.splice(br.indexOf(u),1);if(u.loc!=='map'||!u.broken)continue;const ml=this.morale(u);const _pre0={b:u.broken,sp:u.sup,hex:u.hex,vet:u.vet,fort:this.hm[u.hex].fort};
    const r=yield* this.roll(s,'reagrupar '+esName(u.k),{bad:(h,r)=>h===s?r.sum>=ml:r.sum<ml});
    if(u.loc!=='map')continue;
-   if(r.sum<ml)this.rally(u);else if(r.sum===ml){this.suppress(u,'reagrupamiento');}else this.L(`${esName(u.k)} sigue dañado (${r.sum} contra moral ${ml}).`);}},
+   const _pre=_pre0;
+   if(r.sum<ml)this.rally(u);else if(r.sum===ml){this.suppress(u,'reagrupamiento');}else this.L(`${esName(u.k)} sigue dañado (${r.sum} contra moral ${ml}).`);
+   if(this.audit)this.audit('rally',{unit:u.id,k:u.k,hex:_pre.hex,ml,roll:r.sum,pre:_pre,post:{loc:u.loc,b:u.broken,sp:u.sup}});}},
  *orderRout(s){
   const ok=['A','L'].filter(x=>!this.P[x].rr&&this.onMap(x).some(u=>u.broken));
   let t=ok[0];if(ok.length>1)t=yield this.ask(s,'routWho','Orden de Retirada: ¿a qué jugador afecta?',ok.map(x=>({v:x,label:x===s?'A mis unidades dañadas':'A las unidades dañadas del rival'})));
@@ -727,9 +735,11 @@ Object.assign(Game.prototype,{
    br.splice(br.indexOf(u),1);if(u.loc!=='map'||!u.broken)continue;const ml=this.morale(u);
    const r=yield* this.roll(s,'retirada de '+esName(u.k),{bad:(h,r)=>{const bad=r.sum>ml;return h===t?bad:!bad;}});
    if(u.loc!=='map')continue;
+   const _h0=u.hex,_pre={b:u.broken,sp:u.sup};if(this.audit)this.audit('routroll',{unit:u.id,k:u.k,hex:_h0,ml,roll:r.sum,pre:_pre});
    if(r.sum===ml)this.suppress(u,'retirada');
    else if(r.sum>ml){const n=r.sum-ml;this.L(`${esName(u.k)} debe retirarse ${n} hexágono(s).`,'brk');yield* this.retreat(u,n);}
-   else this.L(`${esName(u.k)} aguanta (${r.sum} contra moral ${ml}).`);}},
+   else this.L(`${esName(u.k)} aguanta (${r.sum} contra moral ${ml}).`);
+   if(this.audit)this.audit('routend',{unit:u.id,hex0:_h0,post:{loc:u.loc,hex:u.hex,b:u.broken,sp:u.sup}});}},
  *retreat(u,n){for(let i=0;i<n;i++){if(u.loc!=='map')return;const s=u.side;const d0=this.edgeDist(u.hex,s);
   {const FG=this.sc.ssr.fixedGun;if(FG&&FG.noDrop&&u.wpn&&this.wpns[u.wpn].k===FG.k){this.L(`${esName(u.k)} no puede abandonar ${u.hex} (${esName(FG.k)} fijo) y queda eliminado.`,'elim');yield* this.eliminate(u);return;}}
   if(d0===0){this.L(`${esName(u.k)} se retira fuera del mapa y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
@@ -738,6 +748,7 @@ Object.assign(Game.prototype,{
   if(!good.length){this.L(`${esName(u.k)} no tiene retirada posible y queda eliminado.`,'elim');yield* this.eliminate(u);return;}
   const h=good.length===1?good[0]:yield this.ask(s,'retreat',`${esName(u.k)} se retira (${n-i} hexágono(s) restantes): elige el hexágono.`,good.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
   const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack([u],from);if(u.loc!=='map')return;
+  if(this.audit)this.audit('retreat',{unit:u.id,from,to:h,side:s,n,i});
   u.hex=h;this.L(`${esName(u.k)} se retira a ${h}.`,'move');if(this.hm[h].fort==='mines')yield* this.mineAttack([u],h);yield* this.updateControlG();}},
  // ---------------- artillería ----------------
  *orderArtillery(s){const P=this.P[s];const r=P.radio;let star=false;

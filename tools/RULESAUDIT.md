@@ -1,0 +1,47 @@
+# Auditoría con oráculo de reglas independiente (nº 2) — Combat Commander: Europe
+
+Ejecutar: `node audit2/oracle2.js <escenario|lista,separada,por,comas|all> <partidas> [semilla0]`
+(`SHARD=k/n` reparte escenarios entre procesos; `ONLY=n` repite una partida).
+Prueba de mutación: `python3 audit2/mutate.py "12,3,8,20" 3` (rompe una regla a propósito y comprueba que el oráculo salta).
+
+## Cómo funciona
+El motor emite eventos mínimos (`g.audit(tipo,datos)`, sin cambiar su comportamiento) y el oráculo
+(`audit2/oracle2.js`) recalcula el resultado esperado **con tablas escritas aparte desde el reglamento**
+(T78–T99, O20.3, O21.1, O16.4, O22.3, O23.3, F103, 6.x, 7.x), no con código del motor. Las partidas son IA vs IA.
+Los textos de reglas extraídos están en `audit2/src_text/` (rules BGG 24 págs. y reglamento 63 págs.).
+
+## Reglas verificadas en CADA acción (bloque → regla)
+| Bloque | Regla | Qué comprueba |
+|---|---|---|
+| ATK-FP0/ATK-TOT/ATK-AIR/ATK-AIR0 | O20.3.2, O20.3.3, T99 | FP final > 0; total = FP + tirada (+2 aire solo mortero/artillería vs Woods; el mortero siempre lo recibe) |
+| ATK-RNG/ATK-ORD/ATK-TGT | O20.3, O20.3.1(.1) | alcance en hexes (BFS propio), Ordnance nunca en grupo de fuego, objetivo con enemigo |
+| DEF-ML | 3.3.1.2, T78.3, T93, F101–F105 | moral = base (+vet −sup −alambre) + Mando + Cobertura (no acumulativa; carretera −1; fortificaciones; seto 1/muro 2 sólo si el fuego los cruza) |
+| DEF-BRK/DEF-SUP/DEF-NONE/DEF-ELIM | O20.3.4, 3.2 | menor→rompe, igual→suprime (movimiento→rompe), mayor→nada; roto que vuelve a romper se elimina |
+| DEF-FLAME / MINE-* | 11.6, F103.2 | lanzallamas/Molotov y minas: cobertura 0; minas FP 6/7/8; mismo cuadro de defensa; empate rompe si se mueve |
+| ONEUSE | 11.6 | Satchel/Molotov se eliminan tras su tirada de ataque |
+| MOV-COST/MOV-BUD/MOV-ILLEGAL/MOV-COST2 | O21.1, T78.2, T84/T87/T97, T88.1, T93, F105.2 | coste por terreno + hexside + subir + carretera/camino/ferrocarril, presupuesto de PM (Mov + Mando + carretera +1 + peso de arma), el motor sólo mueve a opciones ofrecidas y el coste no cambia entre oferta y ejecución |
+| VP-ELIM/VP-SIDE/VP-NEG/VP-LEDGER | 7.1, 7.2.1 | PV de eliminación (pelotón 2, equipo 1, líder 1+Mando, héroe 0, ×2 con objetivo X), al bando contrario; el marcador vpx sólo cambia por eventos registrados |
+| TIME-VP | 6.1.2 paso 3 | el defensor gana 1 PV por avance de tiempo |
+| MEL-RES/MEL-FP/MEL-EMPTY | O16.4.1–3 | PF de melé, totales, perdedor eliminado, empate elimina a ambos (búnker/fortín: gana el último ocupante solo) |
+| RALLY-* | O22.3 | menor→reagrupa, igual→suprime y sigue roto, mayor→nada |
+| ROUT-* | O23.2–O23.3 | menor→nada, igual→suprime, mayor→retirada de N=diferencia hexes, cada hex más cerca del borde propio, adyacente, sin enemigos |
+| END-* | 6.3, 6.3.1, 6.3.2 | fin por rendición / última unidad / PV finales coherentes con el ganador |
+| DICE | 1.9 | toda tirada de dos dados está en 2..12 |
+
+Excepciones documentadas (falsos positivos descartados): el rango no resta Supresión (Eventos como «Acobardarse» durante la tirada cambian la ficha después de fijar el alcance); el presupuesto de PM no baja si la unidad se rompe por minas al salir (F103.2, «sigue colocándose en el hex al que entraba»); «Heridas leves» sustituye la unidad (el oráculo lo trata como resultado de rotura); tras un Francotirador/Evento durante la tirada puede desaparecer el objetivo; Normandía N2 (caminos rurales no dan cobertura) se modela con `noRoadCover`; Bocage (seto cobertura 2).
+
+## LÍMITES — todo lo que sigue sin verificar queda DENTRO del oráculo
+El informe del oráculo imprime `skipped_unverified` con el número de comprobaciones omitidas por regla especial de escenario, que son los límites vivos:
+- `MOV:*` (partisanos pS, nieve, desembarco beachhead, Stalingrado stal, bocage, wallBocage, noche BP, mv1 maquis, laberinto, comisario, arma prohibida, cañón fijo): reglas de escenario cuyo coste no se recalcula aquí.
+- `DEF-ML:*` (coverBase, stal, beachhead, winterCamo), `VP-ELIM:*` (zeroVP, evasion, stal), `MEL-FP:*` (meleeBonus, irr, stal).
+- Interpretadas por el motor (19) y desviaciones (14) heredadas de `docs/estado_reglas.md`: siguen listadas allí; el oráculo no las puede dar por verificadas hasta cotejarlas con el Playbook.
+- No cubierto aún por el oráculo (con rutas en el motor): LOS e Hindrances (Ejemplo F, T88.3 líneas de cresta), humo y Blaze, refuerzos/Time!, artillería (Radio, Accuracy, Impact), Op Fire (A33), Acciones/Eventos de cartas, activación y Mando (3.3.1.1), apilamiento (8), mazo/mano (5.3–5.4), generación aleatoria (9).
+- Expansiones (escenas 35–95, 101–102, 201–212): datos de PV/postura/despliegue aproximados; el oráculo sólo comprueba la mecánica, no el libro de escenarios.
+
+## Resultado de la ejecución (27-dic-2026)
+- Barridos completos: 109 escenas × 2–3 partidas por barrido (≈330 partidas IA vs IA por barrido, >10.000 ataques/defensas, >12.000 pasos de movimiento, 400+ melés, 400+ ataques de minas, 2.400 reagrupamientos, 1.800 retiradas por barrido).
+- Mutaciones: 9/9 detectadas (`audit2/mutate.py`).
+- `audit2/los_oracle.js`: reciprocidad e Obstáculo/Estorbo en rectas exactas en 66 mapas (≈79.000 líneas): sin violaciones (se omiten 13 escenas con niebla/crepúsculo/barranca/Stalingrado/LDV especial; Cemetery no está en el reglamento base).
+- Violaciones reales del motor: ninguna encontrada en los bloques anteriores. Todas las alertas triadas fueron falsos positivos del oráculo (efectos de Eventos durante la tirada: Neurosis de guerra, Interdicción, Héroe, Médico, Comisario, Francotirador, Incendio; Atrincherarse tras ¡Tiempo! durante la tirada; minas al salir; cobertura de tanque; Heroes como líderes; Resistencia pEncircle).
+- Límites abiertos dentro del oráculo: ver `skipped_unverified` del informe y las excepciones listadas arriba. Rendimiento: escenas 101/102/12/40/9 superan 20 s por partida (avisos SLOW).
+- Abierto: tirada de reagrupamiento/defensa cuando el Evento «Atrincherarse» coloca pozos DURANTE la tirada: el motor fija la moral antes de tirar; el reglamento no lo aclara (se sigue la filosofía del diseño).

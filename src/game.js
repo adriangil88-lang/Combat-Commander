@@ -164,7 +164,7 @@ class Game{
  objVal(side,includeSecret){let v=0;if(this.gl)for(const n in this.gl){const G=this.gl[n];if((G.rev||includeSecret)&&this.objCtl[n]===side)v+=OBJCHITS[G.chit].v||0;}const chits=this.chits.open.slice();if(includeSecret)chits.push(...this.P.A.secret,...this.P.L.secret);
   for(const c of chits){const o=OBJCHITS[c];if(!o.o)continue;for(let n=1;n<=5;n++){if(o.o!=='all'&&o.o!==n)continue;if(this.objCtl[n]===side)v+=o.v;}}return v;}
  vp(){let x=0;if(this.hctl){for(const h in this.hctl){const V=this.hcVp?this.hcVp[h]:this.sc.ssr.hexCtl.vp;x+=this.hctl[h]==='A'?V:this.hctl[h]==='L'?-V:0;}}return this.vpx+this.objVal('A')-this.objVal('L')+x;}
- addVP(s,n,why){if(!n)return;this.vpx+=s==='A'?n:-n;this.L(`${SIDENAME[s]} gana ${n} PV${why?' ('+why+')':''}.`,'vp');}
+ addVP(s,n,why){if(this.audit)this.audit('vp',{s,n,why,u:this._elimU||null});if(!n)return;this.vpx+=s==='A'?n:-n;this.L(`${SIDENAME[s]} gana ${n} PV${why?' ('+why+')':''}.`,'vp');}
  chitDouble(k,side){const cf=this.sc.ssr.chitFor;if(cf&&cf[k]&&side&&cf[k]!==side)return false;return this.chits.open.includes(k)||this.P.A.secret.includes(k)||this.P.L.secret.includes(k);}
   autoPreview(){const out=[];const ss=this.sc.ssr;
   if(this.cells&&this.cells.length&&this.cellsLive){const B=this.cellBase||new Set();for(const c of this.cells)if(this.onMap('A').some(u=>(u.hex===c.hex||NB[c.hex].includes(u.hex))&&!B.has(c.hex+'|'+u.id)))out.push(c.id==='Q'?`Una unidad del Eje está junto a la celda de ${c.hex}: se revela la celda de Mosley (+5 PV Eje) y el Tte. Romero llegará de refuerzo.`:`Una unidad del Eje está junto a la celda de ${c.hex}: se revela una celda señuelo (+1 PV Eje).`);}
@@ -308,7 +308,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   u.loc=(c.kind==='hero'||c.tank||hl)?'pool':'cas';u.hex=null;u.sup=false;u.vet=false;u.broken=false;
   if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
   if(c.tank&&h){const cur=this.hm[h].smoke||0;if(cur<3&&!this.isWater(h)){if(cur)this.smokePool.push(cur);this.hm[h].smoke=3;}this.L(`${esName(u.k)} es destruido en ${h}: humo (3) y sus piezas vuelven a la reserva.`,'elim');if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'tanque destruido');}
-  else if(c.kind!=='hero'&&!hl){this.P[s].cas.push(u.id);if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'eliminación');}
+  else if(c.kind!=='hero'&&!hl){this.P[s].cas.push(u.id);this._elimU=u.id;if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'eliminación');}this._elimU=null;
   if(this.sc.ssr.sherman&&u.sherman){for(const o of Object.values(this.wpns))if(o.k==='U:Pack Howitzer'&&o.unit===u.id){}}
   this.updateControl();
   if(!this.hold)this.checkEnd();}
@@ -396,6 +396,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   let losers;
   if(tot.A>tot.L)losers=['L'];else if(tot.L>tot.A)losers=['A'];
   else{const f=this.hm[h].fort;if((f==='bunker'||f==='pillbox')&&this.hm[h].lastSole){losers=[OTHER[this.hm[h].lastSole]];}else losers=['A','L'];}
+  if(this.audit)this.audit('melee',{h,tot:{A:tot.A,L:tot.L},losers:losers.slice(),units:{A:this.at(h,'A').map(u=>u.id),L:this.at(h,'L').map(u=>u.id)},fort:this.hm[h].fort,last:this.hm[h].lastSole||null,act:this.active});
   this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');yield* this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
   if(dag&&this.at(h,this.pS).length)for(let i=0;i<dag;i++){yield* this.drawCard(this.pS);this.L(`${SIDENAME[this.pS]} roba una carta por la Daga.`,'good');}
   for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);

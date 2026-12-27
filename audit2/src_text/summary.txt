@@ -1,0 +1,283 @@
+                              ORDERS                                              Artillery Request                                                                                                       DIE TRIGGERS
+Activated players/units may not be activated again during the                     •     Player either fixes his broken radio (nothing is activated)                      Die triggers pause the game and are entirely resolved before
+same turn (exception: Heroes may be activated multiple times)                           or conducts Fire for Effect (requires unbroken radio).                           returning to normal game play. Any roll made while resolving
+Fire                                                                              •     Fire for Effect                                                                  a trigger does not produce another die trigger.
+•    Declare firing piece(s) and target hex that is in Range and                     (1) Spotting: Activate leader and place Spotting Round in                           Event! Draw top card of deck and execute event on card
+     LOS                                                                                   any hex in LOS and determines whether he is firing                            Jammed! All weapons currently firing are broken.
+•    Ordinance weapons must make Targeting Roll. If                                        smoke (if available) or artillery.                                            Sniper! Draw top card of deck and look at hex on card. Player
+     successful, make Attack Roll.                                                   (2) Accuracy: Make Targeting Roll                                                   may select one unit in that hex or adjacent to that hex and
+•    Attack = FP + Attack Roll                                                             Hit: Reveal top card; move SR one hex in direction of                         break it.
+                                               dice are consulted; everything else on the                          Jammed!, including Targeting [O20.2]) and                         direction during artillery strikes [O18.2.2], as
+•    Defense = Morale + Defense Roll                                                       white die, then one hex in direction of colored die.                          Time! Advance the Time marker.
+                                               card is ignored. When such a roll is made,                          that roll is surrounded by a red box with the                     well   as for various Events.
+     o Attack < Defense: No effect                                                         Miss: Reveal top card; white die determines direction                         (1) Triggering player shuffles his Fate and discard pile.
+                                               the two dice are added together and         to arrive    at a       word    “Jammed!”          inside   it, all firing Weap-
+     o Attack = Defense: Break if target was moving,                                            colored die determines number of hexes SR moves.                         (2) TriggeringOn the  player     makes1 Sudden
+                                                                                                                                                                                                    compass,        points toDeath   roll (if
+                                                                                                                                                                                                                               the “top”   of the
+           otherwise Suppress                  sum total (exception: during          (3)a Targeting    Roll, hexons
+                                                                                           Impact: Central            andbecome      broken
+                                                                                                                           all adjacent        [11.4].
+                                                                                                                                           hexes     are hit.                  appropriate):
+                                               the  dice   are    instead   multiplied    [O20.2.3]).                                                                                  map; 4 to the bottom; 2 and 3 tothe
+                                                                                                                                                                                                    Game     immediately     ends  if  theresult
+                                                                                                                                                                                                                                            rightis less
+     o Attack > Defense: Break                                                             Smoke: Place a random     Note smoke    marker [12]
+                                                                                                                             that Radios      in alland
+                                                                                                                                                      7 hexes.
+                                                                                                                                                           Mines [F103] are than the      number
+                                                                                                                                                                                       side;    and 5ofand  the 6space  occupied
+                                                                                                                                                                                                                   to the left side.by the Time
+Move                                           1.9.1 Die Triggers                          Artillery: Make normal Attack Rolls for each hex using
+                                                                                                                     not Weapons.                                              marker.
+•    Activate a single unit. If that unit is a Leader he may                               Radio FP and opponent makes Defense Rolls. If                                 (3) Defender       gains 1VP.
+                                                                                                                                                                                     2.2.3—Two           opposite corners of each map
+                                               Many die rolls are enclosed within
+     activate other units in his Command Radius.                                               a thick
+                                                                                           Attack    Roll = Fortification Vulnerability (listed below                    (4) Triggering        player     must remove      1 smoke    marker.a
+                                               red box             the word Event!, Jammed!,                       1.9.1.3    Sniper!    Trigger                                     contain       Artillery      Boxes used    for holding
+•    Units may move individually or in groups        (if inwith
+                                                              same                         Time track) then fortification is destroyed before units                      (5) Set upplayer’s
+                                                                                                                                                                                        any reinforcement           units
+                                                                                                                                                                                                    Radio marker [12].    under   the  Time marker.
+     hex). In group movement, the unit with    Sniper!      or Time! also inside it;make
+                                                  the smallest                              theseDefense
+                                                                                                    are           “I got my helmet creased and set back on (6)
+                                                                                                               Roll.                                                     my Players may play “Dig In” Actions
+     modified movement determines the MPs      called
+                                                   of the“triggers”.
+                                                             group. These four          triggers
+                                                                                  Artillery        im-
+                                                                                              Denied               butt before I realized I was being shot at.”                      2.3 Objectives           GAME END
+•                                              mediately
+     At any time during a Move Order, an activated unit may    and   temporarily      pause  normal
+                                                                                    Break opponent’s radio (nothing is activated).                                       (Note: all“In
+                                                                                                                                                                                     tieswhatever
+                                                                                                                                                                                           go to player        with Initiative   card) deter-
+                                                                                                                                             —Lt. Col. Robert R. Moore                                    position   you find yourself
+     transfer its weapon to a friendly unit ingame
+                                                 its hexplay
+                                                           by in    order to perform a specific task. FIRE POWER
+                                                                paying                                                                                                   (1) Playermine is forced
+                                                                                                                                                                                              first    to place
+                                                                                                                                                                                                      your         an eliminated unit on the
+                                                                                                                                                                                                              objective.”
+                                               Normal game play resumes                after                       Whenever a player makes a die roll and that
+     1 MP.                                                                        Unit:  Unitthe
+                                                                                               FPtrigger
+                                                                                                    + Command of Leader(s) in unit’s hex – largest                             Surrender marker of the casualty track—that player
+                                               has   been    dealt    with  in its entirety.                       roll is surrounded by a red box with the                                                                 —Ferdinand Foch
+Advance                                                                           Hindrance + any Actions                                                                      loses.
+     Activate unit(s) and move into an adjacent       hex   ignoring              Group:    FP  of  1 piece   +    word “Sniper!”
+                                                                                                                Command        of         inside
+                                                                                                                                  Leader(s)     in  it, normal
+                                                                                                                                                   piece’s    hex game play
+•                                              IMPORTANT—Any non-Time! trigger that oc-                                                                                  (2)   A  player’s     last   unit   on  the map   is eliminated—that
+     MP and Terrain Cost                                                                                           pauses in order to resolve that Sniper: The player loses.
+                                               curs via the last card of a+player’s numberdrawof otherpilefiring
+                                                                                                            is units adjacent and in LOS and Range
+•    Unit(s) may move into a hex occupied resolved
+                                                by enemyafter  units;             + number    of weapons in LOS    player
+                                                                                                                        androlling
+                                                                                                                               Range the    Sniper!
+                                                                                                                                        operated    by trigger reveals(3) Player’s last unit voluntarily exits the map—player with
+                                                                     the Time Marker       Advancement
+     melee combat then follows.                                                                                    the  top    card
+                                                                                  unsuppressed and unbroken units – largest Hindranceof his  draw     pile+ and,
+                                                                                                                                                            any ignoring             Each
+                                                                                                                                                                               highest   VPmap  totalcontains
+                                                                                                                                                                                                        wins. five “Objectives”—red
+                                               [6.1.2].
+•    Ops Fire cannot be played against an Advance.                                Actions (Ordinance weapons       everything
+                                                                                                                       may not be  else,  reads
+                                                                                                                                       part        aloudfire)
+                                                                                                                                             of group       the Random(4) Hex Sudden circles
+                                                                                                                                                                                         Death   containing
+                                                                                                                                                                                                     roll is lessa than
+                                                                                                                                                                                                                    whitethe
+                                                                                                                                                                                                                           number
+                                                                                                                                                                                                                              number  between    1
+                                                                                                                                                                                                                                        of the space   the
+                                             BAT COMMANDER — RULEBOOK
+
+
+
+
+                                               IMPORTANT—Any roll made while resolving                             on  that card. That player may then select one Timeand
+Recover                                                                                                             MORALE                                                                 5. An
+                                                                                                                                                                                      marker        is Objective
+                                                                                                                                                                                                       on—playeriswith worth   a variable
+                                                                                                                                                                                                                            highest         num-
+                                                                                                                                                                                                                                      VP total   wins.
+     Player activates himself (not a unit) and a trigger
+                                                  removes(such  all as a Sudden       Death   Roll+ during         unit in or adjacent        to thatofhex and break it.
+•                                                                                 Unit  Morale       Cover (not cumulative)         + Command                                        ber of VPs         to the
+                                                                                                                                                                                                     UNIT       last side to
+                                                                                                                                                                                                              VICTORY         have sole control
+                                                                                                                                                                                                                           POINTS
+     Suppressed markers on friendly units. a “Time!” trigger; or a Melee                  Rollwith
+                                                                                  Leader(s)    during unita                                                                          over
+                                                                                                                                                                         VPs are awarded    it   [7.3.1],  the
+                                                                                                                                                                                                  to a player   amount
+                                                                                                                                                                                                                 when his being   determined
+                                                                                                                                                                                                                             opponent’s     units are
+•    Make rally rolls for Broken friendly unitsMelee(turnat athe
+                                                               cardendfor
+                                                                        of an Infiltration Event) can-               In CC, a Sniper! result represents a lot
+                                                                                                                     MELEE                                               eliminatedby and thetospecific
+                                                                                                                                                                                                   a playerObjective
+                                                                                                                                                                                                               when his chits    in play
+                                                                                                                                                                                                                          own units       [7.3.2]. exit
+                                                                                                                                                                                                                                       voluntarily
+     each unit):                               not itself produce a die trigger.                                     more     than  just  a  patient    man   with  a scoped
+                                                                                  (1) Players may each execute Ambush actions                                            the map (eliminated units are placed on the Casualty track and
+                                                                                                                     rifle: this mechanism is also used to repre-
+     o Roll < Morale:           Rally
+                                                In other words, any die           (2)rollMelee
+                                                                                          made=during
+                                                                                                    total FP of each participating unit (not including                   exited units3.areThe placed  Units
+                                                                                                                                                                                                          on the Time track).
+     o Roll = Morale:           Suppress (do not rally)                                 weapons) adding +1 forsent     eachcombat
+                                                                                                                               unit withoccurrences
+                                                                                                                                           boxed FP such as friendly Squad                            2 VPs
+                                                 a die trigger must ignore any Jammed!,                                                                                             “The infantry doesn’t change. We’re the only
+     o Roll > Morale:           No effect                                         (3) Inactive player makes afire,     Rollpanic,    shellit shock,
+                                                                                                                              and adds                 snake bite, despair, Team
+                                                                                                                                             to his Melee,                                            1 VP
+Rout                                             Event!,       Sniper!     or  Time!     trigger    associ-          dehydration,       fatigue,    a   stray  shell, dirt-in-       arm of the military where the weapon is the
+                                                                                        then active player.                                                                    Leader                 1 + Command VPs
+                                                 ated with it.                                                                                                                       man himself.”
+•    Activate player (you or opponent)                                            (4) Side with lowest total isthe-eye,          etc. In case of a tie, both
+                                                                                                                       eliminated.                                             Hero                   None (do not place Hero on either track)
+•    Activated player makes rout rolls for each broken unit he                          sides are eliminated unless one side began Melee in a                                                                U—Major
+                                                                                                                                                                                                               NIT STATSGeneral C. T. Shortis
+                                               IMPORTANT—Each of the four triggers ex-                             1.9.1.4 Time! Trigger
+     controls:                                                                          Bunker/Pillbox.
+     o Roll < Morale:           No effect      plained below are always performed in their
+                                               entirety    before any results of the die roll that
+                                                                                                              TARGETING
+                                                                                                                   WheneverRaOLL    player makes a die roll and that
+     o Roll = Morale:           Suppressed                                                                         roll
+                                                                                  Die Roll (multiply dice) – largest     is  surrounded
+                                                                                                                              Hindrance by a red box with the word
+     o Roll > Morale:           Retreat number triggered
+                                                   of hexesthem  equalare
+                                                                        to implemented.      In other
+                                                                                  •     Roll > Distance to target       = Hit inside, normal game play pauses in
+                                                                                                                  “Time!”
+                                               words, the roll itself locks in a result but that
+           difference between the roll and morale                                 •     Roll ≤ Distance to target  order= Miss
+                                                                                                                            to perform a Time Marker Advance-
+                                               result isNo
+When retreating, ignore MP and wire restrictions.          notOp  implemented
+                                                                     Fire.          until after the die
+                                                                                                                     OP F[6.1.2].
+                                                                                                                   ment     IRE
+Mines attack retreating units normally. A unit trigger    is resolved.
+                                                    is eliminated      if         •     Activate unit(s) with Fire Action (units already activated
+forced to retreat off friendly board edge, into an enemy
+                                                EXAMPLE: A broken unit for               withOp6 Fire
+                                                                                                 Moralemay not be  2.activated
+                                                                                                                        The Maps   for Op Fire again).
+occupied hex, into an impassible hex, or across a cliff hex side.                 •     Make    one   Fire  Attack   per MP     expenditure     for the entirety
+                                                 has a Rout roll made for it. The roll is “7-                     “I am a soldier; I fight where I am told, and I
+Command Confusion                                                                       of the  opponent’s     Move    Order    (only).
+  Dud card. No effect.                          Event.” That unit will have to Retreat 1 hex                       win where I fight.”
+                                                 but not until after resolving    • the Ordinance
+                                                                                            Event. Evenweapons cannot use Op Fire.
+                                                                                                                                                        —George S. Patton            Name/Rank—The name of any unit is used
+                                                 if the Event were “Medic” and that very                                                                                             solely for identification purposes. Similarly,
+                                                 same unit was rallied, it must still perform                      2.1 The Battlefield                                               the historical rank insignia found on all
+                                                 its pending Retreat (albeit unbroken).                                                                                              Leaders is for aesthetic purposes only. These
+                                                                                                                   Superimposed over each mapboard is a
+                                                                                                 ing a Move Order). This applies even if the
+                                                     Artillery). As usual, this is not                                                            P T —
+                                                                                                 unit is moving uphill or is crossing a hexside
+                                          cumulative with other Cover in the hex.                                                                 O, K
+                                                                                                 that would normally increase its movement
+                                                                                                                                                  F, D
+      TERRAIN
+                                          F103. Mines
+                                                  Open Ground
+                                                                                                 cost. Furthermore, that unit cannot be the
+                                                                                                                                     Blazeinto.   J Z, T
+                                                                                                 target of Op Fire [A33] in the hex moved
+               Building                   F103.1 General
+                                          Move:  1         Rules                                             Move: Impassable                     N, D
+Move: 2                                   Cover: 0 A Mines marker occupying a hex                F106. Wire Cover: —                              S 
+Cover: 3                                  LOS:   0 will attack any unit (enemy or                            LOS: None (affects entire hex)P C
+LOS:  (creates 1 blind hex to LOS
+                                                                                                 F106.1 General Rules
+                                                        friendly)
+                                                              Roadthat Moves, Advances                                          Wire              C
+ from higher elevation)                                                                                   A Wire  marker unit
+                                                                                                                          sharing a hex
+                                                        or Retreats into or out
+                                          Move: 1 (+1 if unit entered       roadof hex)
+                                                                                   that hex.                 A moving         loses  all remainingP
+                                                                                                                                                   MPs       —G
+                Woods                                                                                     with one or more units affects
+                                          Units moving
+                                          Cover:    -1 together are attacked with a                          when entering or exiting a hex with  T C, A
+Move: 2                                                                                                   those units by reducing their FP,
+                                          single roll; otherwise a separate Mine Attack                      Wire. Units in Wire hex cannot form  MG 
+                                          LOS:      0
+Cover: 2 (Airbursts: +2 to Attack)        should be made against each unit as it enters,                     fire groups with units outside hex.
+LOS:  (creates 1 blind hex to LOS                     Railway
+ from higher elevation)                   Move: 1                                                                MISCELLANEOUS
+                                                                                                          © 2007 GMT  Games, LLC
+                Brush                     Cover: —                                             Leadership
+Move: 2                                   LOS: 1 (0 if LOS is along Railway)                   • Command Radius—When leader is activated, you
+Cover: 1                                                                                          may further activate all non-leader units in his
+                                                              Trail
+LOS:    3                                                                                         command radius.
+                                          Move: 1 (if entering from trail side)
+               Orchard                                                                         • Unit Command—Command is added directly to the
+                                          Cover: —
+Move: 1                                                                                           FP, Range, Movement, and Morale of all friendly
+                                          LOS:      —
+Cover: 1                                                                                          Squads and Teams in the same hex (effect is
+                                                             Fence                                cumulative).
+LOS:    2
+                                          Move: +1                                             • Weapon Command—Command is added directly to
+                 Field                    Cover: —
+Move: 1                                                                                           the FP and Range of all friendly weapons without a
+                                          LOS:      1 (0 if fence is one hexside of
+Cover: 0                                                                                          white band being carried by non-leader units in the
+                                           firer’s/target’s hex)
+LOS:    1                                                                                         same hex (effect is cumulative).
+                                                             Hedge
+                Bridge                    Move: +1
+Move: 1 (from Road/Railway side;                                                               Stacking
+                                          Cover: — (1 if shot crosses hedge)                        7 Soldiers per hex
+ impassable if Major Bridge and not       LOS:  (0 if hedge is one hexside
+ moving along Road/Railway side)                                                                    1 Weapon/Suppressed/Veteran per unit
+                                           of firer’s/target’s hex)                                 1 Blaze per hex (0 in Water)
+Cover: 2                                                      Wall
+LOS:    1                                                                                           1 Smoke per hex (0 in Water)
+                                          Move: +1
+                Gully                                                                               1 Fortification per hex (0 in Water)
+                                          Cover: — (2 if shot crosses wall)
+Move: 2                                                                                        Unit stacking limits are enforced at the end of every
+                                          LOS:  (0 if wall is one hexside of
+Cover: 1 (units cannot be seen unless                                                          turn. The owning player must eliminate enough units to
+                                           firer’s/target’s hex)                               meet stacking limits. Player may perform one free
+ from adjacent hex or higher elevation)                       Hill
+LOS:    0                                                                                      deploy event in each overstacked hex—remove unit and
+                                          Move: +1 (uphill)                                    replace with two Teams of the same OB quality.
+           Water Barrier                  Cover: —
+Move: Impassable                          LOS: see rule T88 for details
+Cover: NA                                                                                      Hand Limit
+                                                              Cliff                               Attacker                  6 Cards
+LOS:    0                                 Move: Impassable (unit without a
+               Stream                                                                             Recon                     5 Cards
+                                           weapon may Advance across)                             Defender                  4 Cards
+Move: 3                                   Cover: —
+Cover: -1                                 LOS: 0
+LOS:    0                                                                                      Discard Limit
+                                                             Smoke                             Germany    America     Britain    Russia      Italy    France
+                Marsh                     Move: —                                                  6         5          4          3              2     1
+Move: 3                                   Cover: —                                               Cards     Cards      Cards       Cards      Cards     Card
+Cover: 0                                  LOS: 1-10 (affects the entire hex)
+LOS:    1
+

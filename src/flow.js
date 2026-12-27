@@ -322,9 +322,11 @@ Object.assign(Game.prototype,{
     for(const c of sel)this.playCard(s,c);if(sel.length)this.L(`${SIDENAME[s]} descarta ${sel.length} carta(s) (regla especial).`,'order');}}
   // reponer mano
   while(P.hand.length<P.hs)yield* this.drawCard(s);
+  if(this.audit)this.audit('turnend',{s,hand:P.hand.length,hs:P.hs,ordersUsed:P.ordersUsed,orders:P.orders,passed});
  },
  *pass(s){const P=this.P[s];
   let sel=[];if(this.pS===s)sel=P.hand.slice();else if(P.hand.length){sel=yield this.ask(s,'discard',`Pasar: elige hasta ${P.dl} cartas para descartar.`,P.hand.map(c=>({v:c,card:c,label:this.cardName(c)})),{multi:{min:0,max:Math.min(P.dl,P.hand.length)}});}
+  if(this.audit)this.audit('pass',{s,n:sel.length,dl:P.dl,ordersUsed:P.ordersUsed,pS:this.pS===s});
   for(const c of sel)this.playCard(s,c);this.L(`${SIDENAME[s]} pasa y descarta ${sel.length} carta(s).`,'order');
   if(sel.length){const o=OTHER[s];
    for(;;){const dm=this.hasAct(o,'demo').concat(this.sc.ssr.bangalore===o?this.P[o].hand.filter(c=>CARDS[c].ord==='confuse'&&CARDS[c].act!=='demo'):[]),hu=this.P[o].posture==='defend'?this.hasAct(o,'hidden unit'):[];
@@ -395,7 +397,7 @@ Object.assign(Game.prototype,{
     if(kind==='fire'&&!res.some(u=>elig(u))){const e=sub.find(u=>elig(u));if(e){res.push(e);this.L(`${esName(e.k)} se activa también: al menos una unidad activada debe tener objetivo (O20.1).`,'minor');}}}}
   for(const u of res){if(opSet)opSet.add(u.id);else u.act=true;}
   this.L(`Activadas: ${res.map(u=>esName(u.k)).join(', ')}.`,'minor');
-  return res;},
+  if(this.audit)this.audit('activate',{s,kind,ids:res.map(u=>u.id),op:!!opSet});return res;},
  // ---------------- fuego ----------------
  pieces(u,op){const ps=[];if(u.loc!=='map')return ps;ps.push({u:u.id,w:null});
   if(u.wpn){const w=this.wpns[u.wpn];const C=CAT[w.k];if(!w.broken&&!u.broken&&!u.sup&&!this.isWater(u.hex)&&this.hm[u.hex].fort!=='wire'&&!(op&&C.ord))ps.push({u:u.id,w:w.id});}
@@ -456,6 +458,7 @@ Object.assign(Game.prototype,{
   this.L(`${SIDENAME[s]} dispara ${desc} contra ${T}.`,'fire');
   if(g.ord){const t=g.sts[0];const rng=hexDist(t.hex,T);const l=this.spotLos(ps[0],T);
    const r=yield* this.roll(s,'puntería (dados multiplicados)',{noTrig:false,bad:(h,r)=>{const hit=r.prod-(l.hind||0)>rng;return h===s?!hit:hit;}});
+   if(this.audit)this.audit('target',{kind:'ord',s,w:r.w,c:r.c,prod:r.prod,hind:l.hind||0,rng,piece:ps[0],T});
    const val=r.prod-(l.hind||0);this.L(`Puntería: ${r.w}×${r.c}=${r.prod}${l.hind?' −'+l.hind+' estorbo':''} contra alcance ${rng}: ${val>rng?'¡IMPACTO!':'fallo'}.`,val>rng?'good':'minor');
    if(val<=rng)return;
    if(ctx.smoke){this.putSmoke(T);return;}
@@ -485,7 +488,7 @@ Object.assign(Game.prototype,{
   if(r.jammed&&firingW.length){for(const w of firingW)if(!CAT[w.k].oneuse)this.breakWpn(w,'¡encasquillada!');}
   if(st.sus&&r.w===r.c){for(let i=0;i<st.sus;i++){const mg=firingW.filter(w=>w.loc==='unit'&&(CAT[w.k].mg||CAT[w.k].mortar));if(mg.length){const wv=mg.length===1?mg[0].id:yield this.ask(s,'sustainBreak','Fuego sostenido con dobles: elige el arma que se avería.',mg.map(w=>({v:w.id,label:esName(w.k)})));this.breakWpn(this.wpns[wv]||mg[0],'fuego sostenido con dobles');}}}
   for(const p of ps)if(p.w&&CAT[this.wpns[p.w].k].oneuse&&this.wpns[p.w].loc==='unit'){this.L(`${esName(this.wpns[p.w].k)} se consume.`,'minor');this.elimWpn(this.wpns[p.w]);}
-  if(this.audit)this.audit('attack',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,roll:r.sum,total,extra:total-fpFinal-r.sum,airb,usnv:total-fpFinal-r.sum-airb,night:g.night||0,art,flame,ctx:{smoke:!!ctx.smoke,moving:!!ctx.moving}});
+  if(this.audit)this.audit('attack',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,roll:r.sum,total,extra:total-fpFinal-r.sum,airb,usnv:total-fpFinal-r.sum-airb,night:g.night||0,art,flame,ctx:{smoke:!!ctx.smoke,moving:!!ctx.moving,op:!!ctx.op}});
   yield* this.defend(o,targets,total,{mort:ps.length>0&&ps.every(p=>p.w&&/Mortar/.test(this.wpns[p.w].k)),hasW:ps.some(p=>p.w||CAT[this.units[p.u].k].tank),art,flame,fromHexes:[...new Set(g.sts.map(t=>t.hex))],moving:ctx.moving,spray:st.spray});
  },
  refreshPieces(ps){const res=[];for(const p of ps){if(p.w){const w=this.wpns[p.w];if(!w||w.loc!=='unit'||w.broken)continue;const u=this.units[w.unit];if(!u||u.loc!=='map'||u.broken||u.sup)continue;res.push({u:u.id,w:w.id});}
@@ -763,23 +766,24 @@ Object.assign(Game.prototype,{
   const sr=yield this.ask(s,'srHex','Coloca el proyectil de señalización en un hexágono visible para el observador.',hs.map(h=>({v:h,label:h,hex:h})),{arty:true,spotter:L.id});
   const a=(!star&&CAT[r.k].smoke)?yield this.ask(s,'artySmoke','¿Barrera de humo o de impacto?',[{v:'he',label:'Impacto'},{v:'smoke',label:'Humo'}]):'he';/* O18.2.1.1: solo las radios que llevan la palabra «Smoke» */
   const rng=hexDist(L.hex,sr);const l=this.los(L.hex,sr);
+  if(this.audit)this.audit('artyreq',{s,leader:L.id,lhex:L.hex,sr,smoke:a==='smoke',radio:r&&r.k,rbroken:r&&r.broken,star});
   const isPRF=!!(this.prf&&this.prf.includes(sr));
   const rr=isPRF?{prod:rng+1+(l.hind||0)+((this.sc.ssr.artyMinus&&this.sc.ssr.artyMinus[s])||0)}:yield* this.roll(s,'precisión de artillería (multiplicada)',{bad:(h,r)=>{const hit=r.prod-(l.hind||0)-((this.sc.ssr.artyMinus&&this.sc.ssr.artyMinus[s])||0)>rng;return h===s?!hit:hit;}});
-  const am=(this.sc.ssr.artyMinus&&this.sc.ssr.artyMinus[s])||0;const hit=isPRF||rr.prod-(l.hind||0)-am>rng;if(isPRF)this.L('Fuego Pre-Registrado: la petición es siempre precisa (no hay tirada de puntería).','good');else this.L(`Precisión: ${rr.prod}${l.hind?' −'+l.hind:''} contra distancia ${rng}: ${hit?'precisa':'imprecisa'}.`);
+  const am=(this.sc.ssr.artyMinus&&this.sc.ssr.artyMinus[s])||0;const hit=isPRF||rr.prod-(l.hind||0)-am>rng;if(this.audit)this.audit('target',{kind:'arty',s,w:rr.w,c:rr.c,prod:rr.prod,hind:l.hind||0,am,rng,hit,prf:isPRF,dice:isPRF?null:[rr.w,rr.c]});if(isPRF)this.L('Fuego Pre-Registrado: la petición es siempre precisa (no hay tirada de puntería).','good');else this.L(`Precisión: ${rr.prod}${l.hind?' −'+l.hind:''} contra distancia ${rng}: ${hit?'precisa':'imprecisa'}.`);
   this.revealNoTime=false;const c=yield* this.reveal(s);const cd=CARDS[c];let h=sr;
   const r1=this.sc.ssr.radio1&&this.sc.ssr.radio1[s];
   const steps=r1&&hit?[]:hit||r1?[cd.w,cd.c]:Array(cd.c).fill(cd.w);
   for(const d of steps){h=dirNeighbor(h,d);if(!h){this.L('La barrera se desvía fuera del mapa: sin efecto.','warn');return;}}
-  this.L(`Desvío (${cd.w}/${cd.c}): la barrera cae en ${h}.`,'fire');this.artyHex=h;
+  this.L(`Desvío (${cd.w}/${cd.c}): la barrera cae en ${h}.`,'fire');this.artyHex=h;if(this.audit)this.audit('deviate',{s,sr,hit,w:cd.w,c:cd.c,to:h,r1:!!r1});
   if(star){(this.stars=this.stars||[]).push(h);this.L(`Bengala en ${h}: ilumina ese hexágono y los situados a 2 o menos (ignora el Obstáculo nocturno).`,'act');this.artyHex=null;return;}
   const area=r1?[h]:[h,...NB[h]];
-  if(a==='smoke'){for(const x of area)this.putSmoke(x);if(this.sc.ssr.radioSmokeBreak&&this.sc.ssr.radioSmokeBreak[s]){r.broken=true;this.L('La radio queda averiada tras hacer humo (regla especial).','warn');}return;}
+  if(a==='smoke'){if(this.audit)this.audit('smokebarrage',{s,area:area.slice(),center:h,radio:r&&r.k});for(const x of area)this.putSmoke(x);if(this.sc.ssr.radioSmokeBreak&&this.sc.ssr.radioSmokeBreak[s]){r.broken=true;this.L('La radio queda averiada tras hacer humo (regla especial).','warn');}return;}
   const fp=r?CAT[r.k].fp:10;const vul={8:12,9:11,10:10,11:9,12:8,13:7}[fp];
   const todoA=area.filter(x=>this.at(x).length||this.hm[x].fort);const tk=x=>this.at(x,'A').concat(this.at(x,'L')).filter(u=>CAT[u.k].tank);
   while(todoA.length){let x=todoA[0];if(todoA.length>1){const v=yield this.ask(s,'artyOrder','Impacto de artillería: elige en qué hexágono se hace ahora la tirada de impacto (cada uno una sola vez).',todoA.map(y=>({v:y,label:'Impacto en '+y,hex:y})));if(todoA.includes(v))x=v;}
    todoA.splice(todoA.indexOf(x),1);if(!this.at(x).length&&!this.hm[x].fort)continue;
    const ro=yield* this.roll(s,'impacto de artillería en '+x,{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});let tot=fp+ro.sum+(this.B.h[x].t==='Woods'?2:0)-(this.sc.ssr.beachhead&&this.B.h[x].beach?2:0);
-   this.L(`Impacto en ${x}: ${fp} + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');
+   this.L(`Impacto en ${x}: ${fp} + ${ro.sum}${this.B.h[x].t==='Woods'?' +2':''} = ${tot}.`,'fire');if(this.audit)this.audit('impact',{s,x,center:h,fp,roll:ro.sum,tot,vul,fortPre:this.hm[x].fort||null,units:this.at(x).map(u=>u.id),area:area.slice(),r1:!!r1,beach:!!(this.sc.ssr.beachhead&&this.B.h[x].beach)});
    if(ro.sum===vul&&!this.hm[x].fort&&tk(x).length){for(const t of tk(x)){this.L(`¡${esName(t.k)} destruido por el impacto!`,'elim');yield* this.eliminate(t);}}
    if(ro.sum===vul&&this.hm[x].fort){this.L(`¡${FORTES[this.hm[x].fort]} destruida!`,'elim');if(this.hm[x].fort==='bunker')for(const w of Object.values(this.wpns))if(w.sherman&&w.loc==='unit'&&this.units[w.unit].hex===x){this.L('El obús del Sherman queda eliminado.','elim');this.elimWpn(w);}delete this.hm[x].fort;}
    for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[]});}

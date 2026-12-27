@@ -64,3 +64,12 @@ Bloques: ATK5-FP/FPODD/BASE/MODS (PF de pieza recalculada desde la regla: FP imp
 Lección: el estado cambia durante la tirada (eventos de la carta de Destino: humo, francotirador), por lo que el oráculo compara contra el estado previo a la tirada (hook `attackpre`).
 Límites codificados dentro del oráculo: ATK5-ordnance (sin estorbo, solo se comprueba FP del arma), crestPositiveSkipped (visibilidad POSITIVA sobre hexes Cresta: la geometría de la línea de cresta no está en los datos; solo se verifican bloqueos obligatorios).
 Resultado: sin fallos reales del motor; falsos positivos corregidos (estado tras la tirada).
+
+## Oráculo nº6 (audit6/oracle6.js, mutate6.py) — Fate deck, disparadores, Iniciativa, Tiempo, Muerte Súbita
+
+Cubre (reglas 1.9.1, 6.1.2, 6.2, 9.1, 9.2): disparadores esperados por cada tirada (Evento/Encasquillada/Francotirador/Tiempo; ninguno en tiradas anidadas), Tiempo en la última carta (solo un avance; disparador no-Tiempo se resuelve después), re-tirada con Iniciativa (cancela y cede la Iniciativa), cambios de Iniciativa solo por re-tirada o regla de escenario, alcance/propietario del Francotirador, Hex aleatorio, orden del avance (Muerte Súbita → PV defensor → Humo → refuerzos), borde de refuerzos T/B/L/R, empate (gana quien tiene la Iniciativa), fin por PV y por Muerte Súbita, y **test forzado de Muerte Súbita** en todos los escenarios (tirada menor/igual/mayor que el Tiempo, con carta colocada).
+Resultado: 109 escenarios, ≈50 000 tiradas, 0 violaciones tras corregir falsos positivos del oráculo. 
+**Fallo real corregido:** toda tirada hecha dentro del avance del Tiempo (p. ej. melé de refuerzos entrando en hex enemigo) ignora disparadores (1.9.1); antes podía producir un Evento.
+Mutación: 6/6 detectadas (la de Muerte Súbita `<=` solo con el test forzado).
+Límites contados dentro del propio oráculo (`skipped_unverified`): INIT-reroll-lastcard, EVT-ignoreReinf, TRG-pendiente-al-terminar-partida, REINF-especial, REINF-escenario, SNP-caves, SNP-sniperAdv, SDTEST (escenarios especiales/fuera de rango).
+Rendimiento: SLOW en esc 101 (~23–34 s), 40 (~27 s), 83 (~24 s).

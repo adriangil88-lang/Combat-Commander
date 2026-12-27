@@ -1,7 +1,7 @@
 // ===== Eventos =====
 'use strict';
 Object.assign(Game.prototype,{
- *eventTrigger(s){const c=yield* this.reveal(s);const cd=CARDS[c];const ev=cd.ev;
+ *eventTrigger(s){const c=yield* this.reveal(s);const cd=CARDS[c];const ev=cd.ev;if(this.audit)this.audit('event',{s,card:c,ev});
   this.lastEvent={side:s,card:c,ev};
   this.L(`EVENTO para ${SIDENAME[s]}: ${EVES[ev]||ev}${ev==='breeze'?' (dirección '+cd.dir+')':''}.`,'event');
   yield* this.runEvent(s,ev,cd);

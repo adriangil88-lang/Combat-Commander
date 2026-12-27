@@ -208,8 +208,9 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    if(this.opts.askInit!==false&&!this.noInit&&((this.opts.initAlways||[]).includes(h)||(o.bad&&o.bad(h,r))||(r.tr&&!o.noTrig&&!this.inTrig)||(h===s&&r.tr==='j'&&o.jam&&!o.noTrig&&!this.inTrig))){/* 9.1: puede cancelar cualquier tirada, también su propia ¡Encasquillada! */
     const a=yield this.ask(h,'init',`${SIDENAME[s]} ha sacado ${r.sum} (${why}). ¿Usar la carta de iniciativa para repetir la tirada? (pasará al rival)`,
      [{v:'no',label:'Aceptar la tirada'},{v:'yes',label:'Repetir (ceder iniciativa)'}],{roll:r});
-    if(a==='yes'){this.init=OTHER[h];this.L(`${SIDENAME[h]} usa la iniciativa: se repite la tirada. La iniciativa pasa a ${SIDENAME[OTHER[h]]}.`,'init');
+    if(a==='yes'){if(this.audit)this.audit('initre',{from:h,s,card:c,last});this.init=OTHER[h];this.L(`${SIDENAME[h]} usa la iniciativa: se repite la tirada. La iniciativa pasa a ${SIDENAME[OTHER[h]]}.`,'init');
      if(last)yield* this.timeAdvance(s,'última carta del mazo');continue;}}
+   if(this.audit)this.audit('rollacc',{s,why,card:c,tr:cd.tr||null,last,noTrig:!!o.noTrig,inTrig:this.inTrig||0,jam:!!o.jam,w:cd.w,c:cd.c,time:this.time});
    if(last)yield* this.timeAdvance(s,'última carta del mazo');
    if(cd.tr&&!o.noTrig&&!this.inTrig){
     if(cd.tr==='t'&&!last)yield* this.timeAdvance(s,'¡Tiempo!');
@@ -218,7 +219,9 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
     else if(cd.tr==='j'&&o.jam){r.jammed=true;}}
    return r;}}
  // ---------- avance del tiempo ----------
- *timeAdvance(s,why){
+ *timeAdvance(s,why){ // 1.9.1: toda tirada hecha mientras se resuelve el avance del Tiempo (melé de refuerzos, etc.) ignora sus disparadores
+  this.inTrig++;try{yield* this.timeAdvanceBody(s,why);}finally{this.inTrig--;}}
+ *timeAdvanceBody(s,why){
   const _t0=this.time,_pre={A:this.P.A.hand.length+this.P.A.deck.length+this.P.A.disc.length,L:this.P.L.hand.length+this.P.L.deck.length+this.P.L.disc.length};if(this.audit)this.audit('timepre',{s,why,t:_t0,active:this.active});
   this.time++;this.L(`AVANCE DEL TIEMPO (${why}) → casilla ${this.time}.`,'time');
   this.reshuffle(s);
@@ -358,16 +361,17 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
   yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
- *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
+ *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;if(this.audit)this.audit('rhex',{s,card:c,hex:h});const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
    if(num>=C.fix[0]&&num<=C.fix[1]){w.broken=false;this.L(`${esName(w.k)} se repara (hex. ${num}).`,'good');}
    else if(num>=C.elim[0]&&num<=C.elim[1]){this.L(`${esName(w.k)} averiada queda eliminada (hex. ${num}).`,'elim');this.elimWpn(w);}}
   if(this.pS)yield* this.sightOffer(s,h);
   return h;}
- *sniper(s){const h=yield* this.randomHex(s);const R=(this.sc.ssr.caves&&s==='A')?2:1;
+ *sniper(s){if(this.audit)this.audit('trig',{kind:'sniper',s});const h=yield* this.randomHex(s);const R=(this.sc.ssr.caves&&s==='A')?2:1;
   const cand=this.onMap().filter(u=>hexDist(u.hex,h)<=R);this.L(`¡Francotirador ${SIDENAME[s].toLowerCase()} en ${h}!`,'sniper');
   if(!cand.length){if(this.sc.ssr.stal){const U=this.usn;if(!U){this.usn={h:s,v:2};this.L(`${SIDENAME[s]} toma el marcador de Francotirador urbano (+2).`,'sniper');}else if(U.h===s){if(U.v===2){U.v=4;this.L(`Francotirador urbano de ${SIDENAME[s]}: pasa a +4.`,'sniper');}}else{if(U.v===4){U.v=2;this.L('El Francotirador urbano del rival pasa a +2.','sniper');}else{this.usn=null;this.L('El Francotirador urbano vuelve a la mezcla de contadores.','sniper');}}}return;}
   const a=yield this.ask(s,'sniper',`¡Francotirador! Elige una unidad ${R===2?'a 2 hexágonos o menos de':'en o adyacente a'} ${h} para dañarla.`,[{v:'no',label:'Ninguna'}].concat(cand.map(u=>({v:u.id,label:`${this.uname(u)} (${SIDENAME[u.side]}) en ${u.hex}`,unit:u.id,hex:u.hex}))));
+  if(this.audit)this.audit('sniperpick',{s,h,R,pick:a,cand:cand.map(u=>u.id)});
   if(a!=='no')yield* this.breakUnit(this.units[a],'francotirador');}
  // ---------- melé ----------
  *resolveMelees(){if((this.irr||this.sc.ssr.stal)&&!this.meleeNow)return;for(;;){const hs=[...new Set(this.onMap().map(u=>u.hex))].filter(h=>this.at(h,'A').length&&this.at(h,'L').length);if(!hs.length)return;

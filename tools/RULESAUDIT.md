@@ -117,3 +117,8 @@ Límites dentro del oráculo: PAC-STACK-COVER en hexes con fortificación/cueva/
 ## Oráculo nº13 (audit13/oracle13.js, mutate13.py) — Pacific: Tirada de Defensa (O27.3.4)
 Cubre: DT ≤ mitad del ataque → eliminada; DT < AT → rota; DT = AT → suprimida (rota si está activada para Mover); DT > AT → sin efecto. Barrido completo (62 partidas, ≈4 500 tiradas) + tests forzados con dado fijo (mitad exacta, justo por debajo del doble, empate, un punto por debajo). 0 violaciones del motor; 4/4 mutantes detectados. Falsos positivos: francotirador durante la tirada (se excluye de la ventana).
 Límite dentro del oráculo: defensa con Barrera rodante (E52) y reglas de escenario no se verifican; el empate con unidad activada para Mover solo se acepta como rota o suprimida en partidas normales.
+
+## Oráculo nº14 (audit14/oracle14.js, mutate14.py) — Pacific: Reconocer O30, Infiltrar O28, Reanimar O31
+Cubre: Reconocer (líder sin romper/suprimir/activar con LDV; solo se activa ese líder; la carta superior queda arriba, va a la mano o al descarte según lo elegido), Infiltrar (solo Japón; Ocultar: una unidad a la caja y coste en PV al rival; Revelar: caja vacía, se retira exactamente un avistamiento, hex con avistamiento, el arma acompaña; no activa unidades), Reanimar (1–5 puntos, un efecto por punto, no activa). Barrido de 93 partidas (0 violaciones) + tests forzados (la IA nunca juega Reconocer/Reanimar). 7/7 mutantes detectados.
+Límites dentro del oráculo: la tirada de la tabla de apoyo japonesa y las unidades disponibles por año no se verifican (sin texto de la tabla); Reconocer con mazo vacío (reshuffle del motor).
+Resultado: sin fallos del motor.

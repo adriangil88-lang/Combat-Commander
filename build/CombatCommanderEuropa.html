@@ -1778,10 +1778,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
   yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
- *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;if(this.audit)this.audit('rhex',{s,card:c,hex:h});const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
+ *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;if(this.audit)this.audit('rhex',{s,card:c,hex:h});const num=+h.slice(1);if(this.audit)this.audit('rhexw',{s,hex:h,ws:Object.values(this.wpns).filter(w=>w.broken&&w.loc==='unit').map(w=>({id:w.id,k:w.k,fix:CAT[w.k].fix,elim:CAT[w.k].elim}))});this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
    if(num>=C.fix[0]&&num<=C.fix[1]){w.broken=false;this.L(`${esName(w.k)} se repara (hex. ${num}).`,'good');}
    else if(num>=C.elim[0]&&num<=C.elim[1]){this.L(`${esName(w.k)} averiada queda eliminada (hex. ${num}).`,'elim');this.elimWpn(w);}}
+  if(this.audit)this.audit('rhexend',{s,hex:h,ws:Object.values(this.wpns).map(w=>({id:w.id,loc:w.loc,broken:!!w.broken}))});
   if(this.pS)yield* this.sightOffer(s,h);
   return h;}
  *sniper(s){if(this.audit)this.audit('trig',{kind:'sniper',s});const h=yield* this.randomHex(s);const R=(this.sc.ssr.caves&&s==='A')?2:1;
@@ -2438,7 +2439,7 @@ Object.assign(Game.prototype,{
    const T=yield this.ask(s,'fireTarget','Fuego de asalto: elige el objetivo.',tg.map(h=>({v:h,label:'Atacar '+h,hex:h})));
    const can=ps.filter(p=>this.canHit(p,T));let sel=can;
    if(can.length>1){sel=(yield this.ask(s,'firePieces','¿Qué piezas con PF recuadrado disparan?',can.map(p=>({v:p.u+'|'+(p.w||''),label:this.pLabel(p),unit:p.u})),{multi:{min:1,max:can.length},target:T})).map(x=>{const [u,w]=x.split('|');return {u,w:w||null};});}
-   if(this.groupValid(sel))yield* this.fireAttack(s,sel,[T],{});return true;}
+   if(this.audit)this.audit('af',{s,T,ids:[...ctx.ids],sel:sel.map(p=>({u:p.u,w:p.w||null})),valid:this.groupValid(sel)});if(this.groupValid(sel))yield* this.fireAttack(s,sel,[T],{});return true;}
   if(a.startsWith('sg:')){const h=a.slice(3);const c=this.hasAct(s,'smoke grenades')[0];this.playCard(s,c);if(this.audit)this.audit('sg',{s,hex:h,water:this.isWater(h),blaze:!!this.hm[h].blaze,ids:[...ctx.ids]});this.L(`${SIDENAME[s]} juega Granadas de humo en ${h}.`,'act');this.putSmoke(h);return true;}
   return false;},
  mudBlock(us,a,b){const k=this.sc.ssr.mudGun;if(!k)return false;if(!us.some(u=>u.wpn&&this.wpns[u.wpn].k===k))return false;if(this.B.h[b].t==='Building')return false;const l=this.B.link(a,b);return !(l==='road'||l==='rail'||l==='railroad');},
@@ -2484,7 +2485,7 @@ Object.assign(Game.prototype,{
   if(CAT[u.k].kind==='hero'||CAT[u.k].tank){u.loc='pool';}
   this.updateControl();
   if(!this.onMap(s).length)this.endByVP(`La última unidad de ${SIDENAME[s]} sale del mapa`);},
- *mineAttack(us,h){const att=OTHER[us[0].side];this.L(`¡Las minas de ${h} atacan!`,'fire');
+ *mineAttack(us,h){if(!us.length)return;const att=OTHER[us[0].side];this.L(`¡Las minas de ${h} atacan!`,'fire');
   const r=yield* this.roll(att,'ataque de minas',{bad:(hh,r)=>hh===att?r.sum<=5:r.sum>=9});const tot=this.mineFP+r.sum;this.L(`Minas: PF ${this.mineFP} + ${r.sum} = ${tot}.`,'fire');if(this.audit)this.audit('mine',{h,fp:this.mineFP,roll:r.sum,tot});
   for(const u of us){if(u.loc!=='map')continue;const _pb=u.broken,_ps=u.sup,_pv=u.vet;const ml=this.st(u).ml;const d=yield* this.roll(u.side,'defensa contra minas',{bad:(hh,r)=>hh===u.side?r.sum<=5:r.sum>=9});const t=ml+d.sum;
    this.L(`${esName(u.k)}: moral ${ml} + ${d.sum} = ${t}.`,'roll');const mv=this.moveCtx&&this.moveCtx.ids.has(u.id);
@@ -2544,6 +2545,7 @@ Object.assign(Game.prototype,{
    if(h==='exit'){yield* this.exitUnitG(u);movedAny=true;continue;}
    if(this.sewerSide()===s&&this.isSewer(u.hex)&&!NB[u.hex].includes(h)){h=yield* this.sewerRoll(s,grp,h);if(!h){movedAny=true;continue;}}
    const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack(grp,from);grp=grp.filter(x=>x.loc==='map');
+   if(!grp.length){movedAny=true;continue;} // las minas eliminaron a todo el grupo: no hay nada que avanzar
    for(const x of grp)x.hex=h;movedAny=true;this.L(`${grp.map(x=>esName(x.k)).join(', ')} avanza a ${h}.`,'move');
    if(this.hm[h].fort==='mines')yield* this.mineAttack(grp,h);
    if(!this.enemyIn(h,s))yield* this.updateControlG();
@@ -2721,11 +2723,11 @@ Object.assign(Game.prototype,{
  supportOpts(s,col,mode){const yr=this.sc.year%100;const tab=(SUPPORT[this.P[s].nat]||{})[col]||[];
   return tab.filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).filter(([k])=>!(mode!=='reinforcements'&&k.startsWith('Radio'))).filter(([k])=>!(k.startsWith('Radio')&&this.P[s].radio)).filter(([k])=>!(this.sc.ssr.nightBP&&k.startsWith('Radio')))
    .filter(([k])=>{const base=k.split('+')[0];const C=CAT[this.P[s].nat+':'+base];if(C&&(C.kind==='leader'||C.kind==='hero'))return !Object.values(this.units).some(u=>u.k===C.k&&(u.loc==='map'||u.loc==='time'));return true;});},
- *supportItem(s,mode){if(this.pS===s)return yield* this.pSupport(s,mode);const r=yield* this.roll(s,'tabla de apoyo',{noTrig:true});const opts=this.supportOpts(s,r.sum,mode);
+ *supportItem(s,mode){if(this.pS===s)return yield* this.pSupport(s,mode);const r=yield* this.roll(s,'tabla de apoyo',{noTrig:true});const opts=this.supportOpts(s,r.sum,mode);if(this.audit)this.audit('support',{s,mode,roll:r.sum,opts:opts.map(o=>o[0]),posture:this.P[s].posture,hasRadio:!!this.P[s].radio});
   this.L(`Tabla de apoyo (${r.sum}): ${opts.length?opts.map(o=>o[0]).join(', '):'nada disponible'}.`);if(!opts.length)return;
   const k=opts.length===1?opts[0][0]:yield this.ask(s,'support','Elige una opción de la tabla de apoyo.',opts.map(([k])=>({v:k,label:k.split('+').map(x=>esName(this.P[s].nat+':'+x)).join(' con ')})));
   const nat=this.P[s].nat;const [uk,wk]=k.split('+');
-  if(uk.startsWith('Radio')){const w=this.newWpn(nat+':'+uk,s);w.loc='radio';this.P[s].radio=w;this.L(`${SIDENAME[s]} recibe ${esName(w.k)}.`);return;}
+  if(uk.startsWith('Radio')){const w=this.newWpn(nat+':'+uk,s);w.loc='radio';this.P[s].radio=w;if(this.audit)this.audit('supportdone',{s,mode,pick:k,radio:true});this.L(`${SIDENAME[s]} recibe ${esName(w.k)}.`);return;}
   const u=this.newUnit(nat+':'+uk,s);if(wk){const w=this.newWpn(nat+':'+wk,s);u.wpn=w.id;w.unit=u.id;w.loc='unit';}
   let hs;
   if(mode==='reinforcements')hs=ALLHEX.filter(h=>this.onEdge(h,s)&&!this.impass(h));
@@ -2733,7 +2735,7 @@ Object.assign(Game.prototype,{
   else{const dh=new Set(this.deployHexes(s,{}));hs=ALLHEX.filter(h=>dh.has(h)&&!this.impass(h)&&!this.at(h).length&&this.hexCover(h)>=1);}
   hs=hs.filter(h=>this.figIn(h,s)+this.fig(u)<=this.STK);if(!hs.length){this.L('No hay dónde colocarla.');return;}
   const h=hs.length===1?hs[0]:yield this.ask(s,'supportHex',`Coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''}.`,hs.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
+  this.place(u,h);if(this.audit)this.audit('supportdone',{s,mode,pick:k,hex:h,uid:u.id});this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
 });
 // ===== Reglas especiales de Paracaidistas =====
 Object.assign(Game.prototype,{

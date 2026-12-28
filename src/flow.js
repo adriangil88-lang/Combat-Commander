@@ -607,7 +607,7 @@ Object.assign(Game.prototype,{
    const T=yield this.ask(s,'fireTarget','Fuego de asalto: elige el objetivo.',tg.map(h=>({v:h,label:'Atacar '+h,hex:h})));
    const can=ps.filter(p=>this.canHit(p,T));let sel=can;
    if(can.length>1){sel=(yield this.ask(s,'firePieces','¿Qué piezas con PF recuadrado disparan?',can.map(p=>({v:p.u+'|'+(p.w||''),label:this.pLabel(p),unit:p.u})),{multi:{min:1,max:can.length},target:T})).map(x=>{const [u,w]=x.split('|');return {u,w:w||null};});}
-   if(this.groupValid(sel))yield* this.fireAttack(s,sel,[T],{});return true;}
+   if(this.audit)this.audit('af',{s,T,ids:[...ctx.ids],sel:sel.map(p=>({u:p.u,w:p.w||null})),valid:this.groupValid(sel)});if(this.groupValid(sel))yield* this.fireAttack(s,sel,[T],{});return true;}
   if(a.startsWith('sg:')){const h=a.slice(3);const c=this.hasAct(s,'smoke grenades')[0];this.playCard(s,c);if(this.audit)this.audit('sg',{s,hex:h,water:this.isWater(h),blaze:!!this.hm[h].blaze,ids:[...ctx.ids]});this.L(`${SIDENAME[s]} juega Granadas de humo en ${h}.`,'act');this.putSmoke(h);return true;}
   return false;},
  mudBlock(us,a,b){const k=this.sc.ssr.mudGun;if(!k)return false;if(!us.some(u=>u.wpn&&this.wpns[u.wpn].k===k))return false;if(this.B.h[b].t==='Building')return false;const l=this.B.link(a,b);return !(l==='road'||l==='rail'||l==='railroad');},
@@ -653,7 +653,7 @@ Object.assign(Game.prototype,{
   if(CAT[u.k].kind==='hero'||CAT[u.k].tank){u.loc='pool';}
   this.updateControl();
   if(!this.onMap(s).length)this.endByVP(`La última unidad de ${SIDENAME[s]} sale del mapa`);},
- *mineAttack(us,h){const att=OTHER[us[0].side];this.L(`¡Las minas de ${h} atacan!`,'fire');
+ *mineAttack(us,h){if(!us.length)return;const att=OTHER[us[0].side];this.L(`¡Las minas de ${h} atacan!`,'fire');
   const r=yield* this.roll(att,'ataque de minas',{bad:(hh,r)=>hh===att?r.sum<=5:r.sum>=9});const tot=this.mineFP+r.sum;this.L(`Minas: PF ${this.mineFP} + ${r.sum} = ${tot}.`,'fire');if(this.audit)this.audit('mine',{h,fp:this.mineFP,roll:r.sum,tot});
   for(const u of us){if(u.loc!=='map')continue;const _pb=u.broken,_ps=u.sup,_pv=u.vet;const ml=this.st(u).ml;const d=yield* this.roll(u.side,'defensa contra minas',{bad:(hh,r)=>hh===u.side?r.sum<=5:r.sum>=9});const t=ml+d.sum;
    this.L(`${esName(u.k)}: moral ${ml} + ${d.sum} = ${t}.`,'roll');const mv=this.moveCtx&&this.moveCtx.ids.has(u.id);
@@ -713,6 +713,7 @@ Object.assign(Game.prototype,{
    if(h==='exit'){yield* this.exitUnitG(u);movedAny=true;continue;}
    if(this.sewerSide()===s&&this.isSewer(u.hex)&&!NB[u.hex].includes(h)){h=yield* this.sewerRoll(s,grp,h);if(!h){movedAny=true;continue;}}
    const from=u.hex;if(this.hm[from].fort==='mines')yield* this.mineAttack(grp,from);grp=grp.filter(x=>x.loc==='map');
+   if(!grp.length){movedAny=true;continue;} // las minas eliminaron a todo el grupo: no hay nada que avanzar
    for(const x of grp)x.hex=h;movedAny=true;this.L(`${grp.map(x=>esName(x.k)).join(', ')} avanza a ${h}.`,'move');
    if(this.hm[h].fort==='mines')yield* this.mineAttack(grp,h);
    if(!this.enemyIn(h,s))yield* this.updateControlG();

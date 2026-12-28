@@ -361,10 +361,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    const d=yield this.ask(s,'flee',`${this.uname(u)} debe abandonar ${h} por el incendio.`,dest.map(x=>({v:x,label:x,hex:x})),{unit:u.id});u.hex=d;}}
   yield* this.updateControlG();yield* this.resolveMelees();}
  // ---------- hexágono aleatorio / francotirador ----------
- *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;if(this.audit)this.audit('rhex',{s,card:c,hex:h});const num=+h.slice(1);this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
+ *randomHex(s){const c=yield* this.reveal(s);const cd=CARDS[c];const h=cd.hex;if(this.audit)this.audit('rhex',{s,card:c,hex:h});const num=+h.slice(1);if(this.audit)this.audit('rhexw',{s,hex:h,ws:Object.values(this.wpns).filter(w=>w.broken&&w.loc==='unit').map(w=>({id:w.id,k:w.k,fix:CAT[w.k].fix,elim:CAT[w.k].elim}))});this.L(`Hexágono aleatorio: ${h}.`,'roll');this.lastHex={hex:h,card:c};
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
    if(num>=C.fix[0]&&num<=C.fix[1]){w.broken=false;this.L(`${esName(w.k)} se repara (hex. ${num}).`,'good');}
    else if(num>=C.elim[0]&&num<=C.elim[1]){this.L(`${esName(w.k)} averiada queda eliminada (hex. ${num}).`,'elim');this.elimWpn(w);}}
+  if(this.audit)this.audit('rhexend',{s,hex:h,ws:Object.values(this.wpns).map(w=>({id:w.id,loc:w.loc,broken:!!w.broken}))});
   if(this.pS)yield* this.sightOffer(s,h);
   return h;}
  *sniper(s){if(this.audit)this.audit('trig',{kind:'sniper',s});const h=yield* this.randomHex(s);const R=(this.sc.ssr.caves&&s==='A')?2:1;

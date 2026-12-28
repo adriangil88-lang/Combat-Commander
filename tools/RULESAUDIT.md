@@ -86,3 +86,12 @@ Resultado: ≈1 300 partidas en 109 escenarios, 0 violaciones del motor. Falsos 
 Mutación: 10/10 (Granadas de humo solo con el test directo: la IA casi nunca las juega).
 Límites en el propio oráculo (`skipped_unverified`): cobertura con fortificación/tanque/regla de escenario (la cobertura exacta se verifica vía moral en nº5), Sin cuartel Alemán vs nación P (Resistencia; el texto A38 solo dice Rusia), Fanatismo (Ocultación como Sin cuartel), Demoliciones contra tanque (regla de escenario/FAQ), Fuego cruzado con unidad ya eliminada tras el ataque, Fuego de barrido con hex sin enemigo tras el ataque, Unidad oculta (colocación) y Fuego de asalto no verificados.
 Observado una vez y no reproducido en 80 partidas: Granadas sin pieza adyacente (esc 28, semilla 3); causa probable: la tirada disparó un Evento que reubicó la pieza; corregido en el oráculo tomando la posición previa.
+
+## Oráculo nº9 (audit9/oracle9.js, mutate9.py) — armas rotas y hex aleatorio, tabla de apoyo, Fuego de asalto
+Hooks nuevos (solo auditoría): `rhexw/rhexend`, `support/supportdone`, `af`.
+Verifica: 11.4 (con cada Hex aleatorio, toda arma rota en juego se repara si el número cae en su rango «Fix», se elimina si cae en «Elim», y si no sigue rota); tabla de apoyo de E59 Infiltración, E68 Refuerzos y A35.4 Unidad oculta (opciones = columna de la tirada filtrada por el año del escenario; Radio solo en Refuerzos; colocación: borde amigo / en o adyacente al hex aleatorio / hex vacío, cobertura ≥1 y propio despliegue; Defensor); A26 Fuego de asalto (piezas de unidades activadas, PF recuadrado, unidad ni rota ni suprimida, objetivo con enemigo; test directo de cuándo se ofrece).
+Resultado: ≈700 partidas, 109 escenarios, ≈700 comprobaciones de armas rotas y ≈250 de apoyo.
+**Fallo real corregido (flow.js):** si al salir de un hex minado las minas eliminaban a todo el grupo que Avanza, el motor seguía con un grupo vacío y se caía al volver a atacar con minas en el hex de destino (`mineAttack` con `us=[]`, esc 65). Ahora el avance termina y `mineAttack` ignora grupos vacíos.
+Falso positivo del oráculo: cañón fijo del escenario 46 (no puede eliminarse, queda reparado).
+Mutación: 8/8 detectadas.
+Límites en el propio oráculo: unicidad de líder en la tabla (regla no escrita en el texto), Radio excluida por noche/Radio ya en juego, grupo de Fuego de asalto no válido (carta gastada). Los datos de rangos Fix/Elim y la tabla de apoyo provienen de los contadores (no hay texto fuente): se verifica la mecánica, no los valores.

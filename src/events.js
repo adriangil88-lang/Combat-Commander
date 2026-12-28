@@ -97,11 +97,11 @@ Object.assign(Game.prototype,{
  supportOpts(s,col,mode){const yr=this.sc.year%100;const tab=(SUPPORT[this.P[s].nat]||{})[col]||[];
   return tab.filter(([k,y])=>{const [a,b]=y.split('-').map(Number);return yr>=a&&yr<=b;}).filter(([k])=>!(mode!=='reinforcements'&&k.startsWith('Radio'))).filter(([k])=>!(k.startsWith('Radio')&&this.P[s].radio)).filter(([k])=>!(this.sc.ssr.nightBP&&k.startsWith('Radio')))
    .filter(([k])=>{const base=k.split('+')[0];const C=CAT[this.P[s].nat+':'+base];if(C&&(C.kind==='leader'||C.kind==='hero'))return !Object.values(this.units).some(u=>u.k===C.k&&(u.loc==='map'||u.loc==='time'));return true;});},
- *supportItem(s,mode){if(this.pS===s)return yield* this.pSupport(s,mode);const r=yield* this.roll(s,'tabla de apoyo',{noTrig:true});const opts=this.supportOpts(s,r.sum,mode);
+ *supportItem(s,mode){if(this.pS===s)return yield* this.pSupport(s,mode);const r=yield* this.roll(s,'tabla de apoyo',{noTrig:true});const opts=this.supportOpts(s,r.sum,mode);if(this.audit)this.audit('support',{s,mode,roll:r.sum,opts:opts.map(o=>o[0]),posture:this.P[s].posture,hasRadio:!!this.P[s].radio});
   this.L(`Tabla de apoyo (${r.sum}): ${opts.length?opts.map(o=>o[0]).join(', '):'nada disponible'}.`);if(!opts.length)return;
   const k=opts.length===1?opts[0][0]:yield this.ask(s,'support','Elige una opción de la tabla de apoyo.',opts.map(([k])=>({v:k,label:k.split('+').map(x=>esName(this.P[s].nat+':'+x)).join(' con ')})));
   const nat=this.P[s].nat;const [uk,wk]=k.split('+');
-  if(uk.startsWith('Radio')){const w=this.newWpn(nat+':'+uk,s);w.loc='radio';this.P[s].radio=w;this.L(`${SIDENAME[s]} recibe ${esName(w.k)}.`);return;}
+  if(uk.startsWith('Radio')){const w=this.newWpn(nat+':'+uk,s);w.loc='radio';this.P[s].radio=w;if(this.audit)this.audit('supportdone',{s,mode,pick:k,radio:true});this.L(`${SIDENAME[s]} recibe ${esName(w.k)}.`);return;}
   const u=this.newUnit(nat+':'+uk,s);if(wk){const w=this.newWpn(nat+':'+wk,s);u.wpn=w.id;w.unit=u.id;w.loc='unit';}
   let hs;
   if(mode==='reinforcements')hs=ALLHEX.filter(h=>this.onEdge(h,s)&&!this.impass(h));
@@ -109,7 +109,7 @@ Object.assign(Game.prototype,{
   else{const dh=new Set(this.deployHexes(s,{}));hs=ALLHEX.filter(h=>dh.has(h)&&!this.impass(h)&&!this.at(h).length&&this.hexCover(h)>=1);}
   hs=hs.filter(h=>this.figIn(h,s)+this.fig(u)<=this.STK);if(!hs.length){this.L('No hay dónde colocarla.');return;}
   const h=hs.length===1?hs[0]:yield this.ask(s,'supportHex',`Coloca ${this.uname(u)}${u.wpn?' con '+esName(this.wpns[u.wpn].k):''}.`,hs.map(x=>({v:x,label:x,hex:x})),{unit:u.id});
-  this.place(u,h);this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
+  this.place(u,h);if(this.audit)this.audit('supportdone',{s,mode,pick:k,hex:h,uid:u.id});this.L(`${esName(u.k)} aparece en ${h}.`,'good');yield* this.updateControlG();}
 });
 // ===== Reglas especiales de Paracaidistas =====
 Object.assign(Game.prototype,{

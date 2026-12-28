@@ -5347,7 +5347,7 @@ const CAT=DATA.cat, CARDS=DATA.cards;
  for(const k in TK)if(CAT[k]){const c=CAT[k];Object.assign(c,{tank:true},TK[k]);c.bml=c.ml+1;c.bfp=0;c.br=0;c.bmv=0;}}
 const ORDES={recon:'Reconocer',charge:'Carga',infiltrate:'Infiltrarse',assetr:'Petición de apoyo',assetd:'Apoyo denegado',revive1:'Reanimar (1)',revive2:'Reanimar (2)',revive3:'Reanimar (3)',revive4:'Reanimar (4)',revive5:'Reanimar (5)',none:'Sin orden',fire:'Fuego',move:'Mover',advance:'Avanzar',recover:'Recuperar',rout:'Retirada',confuse:'Confusión en el mando','artillery request':'Petición de artillería','artillery denied':'Artillería denegada',infil0:'Infiltración (0 PV)',infil1:'Infiltración (1 PV)',infil2:'Infiltración (2 PV)',infil3:'Infiltración (3 PV)',muster_crew:'Reunir (Dotación)',muster_section:'Reunir (Sección)',muster_troop:'Reunir (Tropa)',muster_band:'Reunir (Banda)'};
 const ACTES={'assault fire':'Fuego de asalto',boresight:'Fuego preparado',conceal:'Camuflaje',crossfire:'Fuego cruzado','dig in':'Atrincherarse','hand grenades':'Granadas de mano',
- 'hidden mines':'Minas ocultas','hidden pillbox':'Fortín oculto','hidden trench':'Pozos ocultos','hidden unit':'Unidad oculta','hidden wire':'Alambrada oculta','light wounds':'Heridas leves',
+ 'hidden mines':'Minas ocultas',enfilade:'Enfilada','explosive charge':'Carga explosiva',bayonets:'Bayonetas','hidden cave':'Cueva oculta','hidden panji':'Trampa de pinchos oculta','hidden trenchline':'Trinchera oculta','hidden pillbox':'Fortín oculto','hidden trench':'Pozos ocultos','hidden unit':'Unidad oculta','hidden wire':'Alambrada oculta','light wounds':'Heridas leves',
  marksman:'Puntería','spray fire':'Fuego de barrido','sustain fire':'Fuego sostenido',ambush:'Emboscada',demo:'Demoliciones','no q':'Sin cuartel','smoke grenades':'Granadas de humo',none:'Confusión en el mando',dagger:'Daga',trap:'Trampa'};
 const EVES={'detritus of war':'Detritos de guerra',fob:'Campo de batalla',breezy:'Brisa',gusts:'Ráfagas',bushido:'Bushido',tennoheika:'¡Tennōheika banzai!',spider:'Escondite',stealth:'Sigilo',jam:'Encasquillamiento',battlelust:'Sed de sangre',inexperience:'Inexperiencia',patriotism:'Patriotismo',discretion:'Discreción','air support':'Apoyo aéreo',blaze:'Incendio','booby trap':'Trampa explosiva',breeze:'Brisa','c and c':'Mando y control',commissar:'Comisario',cower:'Acobardarse',deploy:'Desdoblar',
  dust:'Polvo',elan:'Élan','field promotion':'Ascenso en campaña',fog:'Niebla de guerra',harden:'Endurecidos en batalla',hero:'Héroe',infiltration:'Infiltración',integrity:'Integridad',
@@ -5739,10 +5739,11 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const s of (this.irr?['A','L']:[ina,act])){if(!this.at(h,s).length||!this.at(h,OTHER[s]).length)break;
    if(this.irr&&s===this.pS){for(;;){const dg=this.hasAct(s,'dagger');if(!dg.length)break;const a=yield this.ask(s,'dagger',`Melé en ${h}: ¿jugar «Daga» (+1 a tu tirada)?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Daga'}],{cards:dg,hex:h});if(a!=='yes')break;this.playCard(s,dg[0]);dag++;this.L(`${SIDENAME[s]} juega Daga.`,'act');}}
    const f=this.irr?lock[s]:mfp(s);/* FAQ oficial 1.9.1: la PF se fija justo antes de cada tirada de melé */const bon=((this.sc.ssr.meleeBonus&&this.sc.ssr.meleeBonus[s])||0)+(s===this.pS?dag:0);
-   let bon2=0;if(this.sc.ssr.meleeGren){for(;;){const hg=this.hasAct(s,'hand grenades');if(!hg.length)break;const a=yield this.ask(s,'meleeGren',`Melé en ${h}: ¿jugar «Granadas de mano» (+2 a tu total)?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Granadas de mano'}],{cards:hg,hex:h});if(a!=='yes')break;this.playCard(s,hg[0]);bon2+=2;this.L(`${SIDENAME[s]} juega Granadas de mano en la melé.`,'act');break;}}
+   let bon2=0;if(this.pac){for(;;){const by=this.hasAct(s,'bayonets');if(!by.length)break;const a=yield this.ask(s,'bayonets',`Melé en ${h}: ¿jugar «Bayonetas» (+2 a tu tirada de melé)?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Bayonetas'}],{cards:by,hex:h});if(a!=='yes')break;this.playCard(s,by[0]);bon2+=2;this.L(`${SIDENAME[s]} juega Bayonetas: +2 a la melé.`,'act');}}
+   if(this.sc.ssr.meleeGren){for(;;){const hg=this.hasAct(s,'hand grenades');if(!hg.length)break;const a=yield this.ask(s,'meleeGren',`Melé en ${h}: ¿jugar «Granadas de mano» (+2 a tu total)?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Granadas de mano'}],{cards:hg,hex:h});if(a!=='yes')break;this.playCard(s,hg[0]);bon2+=2;this.L(`${SIDENAME[s]} juega Granadas de mano en la melé.`,'act');break;}}
    if(this.usn&&this.usn.h===s&&(yield this.ask(s,'usnUse',`Francotirador urbano (+${this.usn.v}): ¿lo entregas para sumarlo a esta melé?`,[{v:'no',label:'No'},{v:'yes',label:'Entregar (+'+this.usn.v+')'}]))==='yes'){bon2+=this.usn.v;this.L(`${SIDENAME[s]} entrega el Francotirador urbano: +${this.usn.v}.`,'act');this.usn=null;}
    const r=yield* this.roll(s,'melé',{bad:(hh,r)=>hh===s?r.sum<=5:r.sum>=9});tot[s]=f+r.sum+bon+bon2;
-   this.L(`${SIDENAME[s]}: PF de melé ${f}${bon?' +'+bon:''} + ${r.sum} = ${tot[s]}.`);}
+   this.L(`${SIDENAME[s]}: PF de melé ${f}${(bon+bon2)?' +'+(bon+bon2):''} + ${r.sum} = ${tot[s]}.`);}
   if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   for(const s of ['A','L'])if(tot[s]===undefined){tot[s]=mfp(s);}
   let losers;
@@ -6274,7 +6275,7 @@ Object.assign(Game.prototype,{
    if(op.act==='hand grenades')st.gren=true;
    if(op.act==='spray fire'){st.spray=op.hex;targets=[T,op.hex];g=this.groupFP(ps,targets);st.fp=g.fp+st.mods.reduce((a,b)=>a+b,0);continue;}
    if(op.act==='sustain fire')st.sus++;
-   st.mods.push(2);st.fp+=2;}
+   {const bn=op.bonus||2;st.mods.push(bn);st.fp+=bn;}}
   {const np=this.refreshPieces(ps);if(np.length!==ps.length){ps=np;if(!ps.length){this.L('Las piezas que disparaban ya no pueden hacerlo.','warn');return;}g=this.groupFP(ps,targets);st.fp=g.fp+st.mods.reduce((a,b)=>a+b,0);}}
   let fpFinal=st.fp-(g.night||0);
   if(fpFinal<1&&!g.ord){this.L(`El ataque se queda sin potencia (PF ${fpFinal}) y no se realiza.`,'warn');return 'void';}
@@ -6284,6 +6285,7 @@ Object.assign(Game.prototype,{
   const firingW=ps.filter(p=>p.w).map(p=>this.wpns[p.w]);
   const r=yield* this.roll(s,'ataque de fuego',{jam:true,bad:(h,r)=>{const t=fpFinal+r.sum;return h===s?t<=9+ (this.at(T,o)[0]?0:0):t>=fpFinal+8;}});
   if(this.sc.ssr.beachhead&&s==='L'&&r.w===r.c&&firingW.some(w=>/Satchel Charge$/.test(w.k)))for(const h of targets)if(this.hm[h].fort==='bunker'&&g.sts.some(t=>adj(t.hex,h))){yield* this.info(['A','L'],`DESTRUCCIÓN DE BÚNKER (N9): el fuego doblado con la carga de demolición elimina el búnker de ${h} antes de las tiradas de defensa.`);this.L(`Destrucción de búnker (N9): doble con la carga de demolición; el búnker de ${h} es eliminado antes de las tiradas de defensa.`,'elim');delete this.hm[h].fort;}
+  if(this.pac&&r.w===r.c){/* A40 Carga explosiva: dobles contra un hex adyacente con fortificación */for(const h of [...new Set(targets)]){if(!this.hm[h].fort||!g.sts.some(t=>adj(t.hex,h)))continue;const xc=this.hasAct(s,'explosive charge');if(!xc.length)break;const a=yield this.ask(s,'explosive',`Dobles contra ${h} (${FORTES[this.hm[h].fort]}, adyacente): ¿juegas «Carga explosiva»? Elimina la fortificación antes de las tiradas de defensa.`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Carga explosiva'}],{cards:xc,hex:h});if(a==='yes'){this.playCard(s,xc[0]);this.L(`${SIDENAME[s]} juega Carga explosiva: ${FORTES[this.hm[h].fort]} de ${h} eliminada.`,'elim');delete this.hm[h].fort;for(const u of this.at(h))u.cave=false;}}}
   if(this.sc.ssr.streetFight&&s==='L'&&st.gren&&r.w===r.c){const adjE=[...new Set(targets)].flatMap(h=>this.at(h,o)).filter(x=>x.loc==='map');if(adjE.length){const v=adjE.length===1?adjE[0].id:yield this.ask(s,'streetFight','Combate callejero soviético: elige la unidad enemiga que se suprime (o rompe si ya lo está).',adjE.map(x=>({v:x.id,label:`${this.uname(x)} en ${x.hex}`,unit:x.id,hex:x.hex})));const x=this.units[v];if(x.sup||x.broken){yield* this.breakUnit(x,'combate callejero');}else{x.sup=true;this.L(`Combate callejero: ${esName(x.k)} queda suprimido.`,'brk');}}}
   let total=fpFinal+r.sum;if(this.usn&&this.usn.h===s&&(yield this.ask(s,'usnUse',`Francotirador urbano (+${this.usn.v}): ¿lo entregas para sumarlo a esta tirada de ataque?`,[{v:'no',label:'No'},{v:'yes',label:'Entregar (+'+this.usn.v+')'}]))==='yes'){total+=this.usn.v;this.L(`${SIDENAME[s]} entrega el Francotirador urbano: +${this.usn.v}.`,'act');this.usn=null;}let airb=art&&this.B.h[T].t==='Woods'?2:0;total+=airb;
   this.L(`Ataque: PF ${fpFinal}${g.night?' (noche −'+g.night+')':''} + ${r.sum}${airb?' +2 explosión en copas':''} = ${total}.`,'fire');
@@ -6302,9 +6304,10 @@ Object.assign(Game.prototype,{
    else if(a==='marksman')ok=ps.some(p=>!p.w&&['squad','team'].includes(CAT[this.units[p.u].k].kind)&&!CAT[this.units[p.u].k].tank&&CAT[this.units[p.u].k].nat===CARDS[c].nat);
    else if(a==='sustain fire')ok=ps.some(p=>p.w&&(CAT[this.wpns[p.w].k].mg||CAT[this.wpns[p.w].k].mortar));
    else if(a==='boresight')ok=this.P[s].posture==='defend'&&ps.some(p=>p.w&&CAT[this.wpns[p.w].k].fp>=5);
+   else if(a==='enfilade'){ok=this.pac&&ps.length>=2;extra={n:ps.length-1};}/* A39: solo con 2 o más piezas activadas en grupo; +1 PF por pieza adicional */
    else if(a==='spray fire'&&!st.spray){const allR=ps.every(p=>(this.pStat(p).box||'').includes('R'));
     if(allR){for(const n of NB[T]){if(this.enemyIn(n,s)&&ps.every(p=>this.canHit(p,n))){res.push({v:c+'@'+n,card:c,act:a,hex:n,label:`${ACTES[a]} sobre ${T} y ${n}`});}}}continue;}
-   if(ok){used.add(a);res.push({v:c,card:c,act:a,label:`${ACTES[a]} (+2 PF)`});}}
+   if(ok){used.add(a);res.push({v:c,card:c,act:a,bonus:a==='enfilade'?extra.n:2,label:`${ACTES[a]} (+${a==='enfilade'?extra.n:2} PF)`});}}
   return res;},
  *defend(o,targets,total,f){this.elimCause=null;const s=OTHER[o];
   const units=[];for(const h of targets)for(const u of this.at(h,o))if(!(CAT[u.k].tank&&f.hasW===false)&&!(this.pac&&u.cave&&!f.art&&f.fromHexes&&f.fromHexes.length&&!f.fromHexes.every(x=>this.caveDown(h,x))))units.push(u);
@@ -6321,13 +6324,16 @@ Object.assign(Game.prototype,{
    for(;;){const opts=[];const H=this.P[o].hand;
     if(!f.flame&&!f.mine){const cs=H.filter(c=>CARDS[c].act==='conceal');if(cs.length){const cv=Math.max(...targets.map(t=>this.hexCover(t,co)));if(cv>0||this.sc.ssr.winterCamo&&o==='L')opts.push({v:'conceal',card:cs[0],label:`Camuflaje (−${cv+(this.sc.ssr.winterCamo&&o==='L'?2:0)} al ataque)`});}}
     if(this.P[o].posture==='defend'&&!(this.sc.ssr.frozen)){const ht=H.filter(c=>CARDS[c].act==='hidden trench');if(ht.length&&this.B.h[h].t!=='Building'&&!this.isWater(h)&&!this.hm[h].fort)opts.push({v:'htrench',card:ht[0],label:`Pozos ocultos en ${h}`});
-     const hp=H.filter(c=>CARDS[c].act==='hidden pillbox');if(hp.length&&this.B.h[h].obj&&!Object.values(this.hm).some(x=>x.fort==='pillbox')&&!this.isWater(h)&&!this.hm[h].fort)opts.push({v:'hpill',card:hp[0],label:`Fortín oculto en ${h}`});}
+     const hp=H.filter(c=>CARDS[c].act==='hidden pillbox');if(hp.length&&(this.pac||this.B.h[h].obj&&!Object.values(this.hm).some(x=>x.fort==='pillbox'))&&!this.isWater(h)&&!this.hm[h].fort)opts.push({v:'hpill',card:hp[0],label:`Fortín oculto en ${h}`});
+     if(this.pac&&!this.isWater(h)&&!this.hm[h].fort){const htl=H.filter(c=>CARDS[c].act==='hidden trenchline');if(htl.length)opts.push({v:'htl',card:htl[0],label:`Trinchera oculta en ${h}`});const hc=H.filter(c=>CARDS[c].act==='hidden cave');if(hc.length&&this.isCrestHex(h))opts.push({v:'hcave',card:hc[0],label:`Cueva oculta en ${h}`});}}
     if(!opts.length)break;
     const a=yield this.ask(o,'defActs',`Te atacan con un total de ${tot}. ${this.uname(u)} en ${h} tiene moral ${this.morale(u,co)}. ¿Juegas alguna acción antes de tu tirada de defensa?`,[{v:'no',label:'Tirar defensa'}].concat(opts),{cards:opts.map(x=>x.card),unit:u.id,attack:tot});
     if(a==='no')break;const op=opts.find(x=>x.v===a);this.playCard(o,op.card);
     if(a==='conceal'){const cv=Math.max(...targets.map(t=>this.hexCover(t,co)))+(this.sc.ssr.winterCamo&&o==='L'?2:0);tot-=cv;this.L(`${SIDENAME[o]} juega Camuflaje: el ataque baja a ${tot}.`,'act');}
     if(a==='htrench'){this.hm[h].fort='foxholes';this.L(`${SIDENAME[o]} juega Pozos ocultos en ${h}.`,'act');}
-    if(a==='hpill'){this.hm[h].fort='pillbox';this.L(`${SIDENAME[o]} juega Fortín oculto en ${h}.`,'act');}}
+    if(a==='hpill'){this.hm[h].fort='pillbox';this.L(`${SIDENAME[o]} juega Fortín oculto en ${h}.`,'act');}
+    if(a==='htl'){this.hm[h].fort='trench';this.L(`${SIDENAME[o]} juega Trinchera oculta en ${h}.`,'act');}
+    if(a==='hcave'){this.hm[h].fort='cave';this.L(`${SIDENAME[o]} juega Cueva oculta en ${h}.`,'act');yield* this.caveAsk(this.at(h,'A'),'inicio');}}
    const ml=this.morale(u,co);
    const r=yield* this.roll(o,'defensa de '+esName(u.k),{bad:(hh,r)=>{const d=ml+r.sum;return hh===o?d<tot:d>=tot;}});
    const d=ml+r.sum;const moving=f.moving&&f.moving.has(u.id);
@@ -6460,11 +6466,12 @@ Object.assign(Game.prototype,{
   if(this.sc.ssr.mineOnce&&this.hm[h].fort==='mines'){delete this.hm[h].fort;this.L(`Las minas de ${h} se agotan.`);}},
  *reactToMove(s,g,h,ctx,advance){const o=OTHER[s];
   // minas / alambrada ocultas
-  if((this.P[o].posture==='defend'||this.sc.ssr.hmAny===o)&&!this.sc.ssr.frozen&&!this.isWater(h)&&!this.hm[h].fort){const hm=this.hasAct(o,'hidden mines'),hw=this.P[o].posture==='defend'?this.hasAct(o,'hidden wire'):[];
-   const opts=[{v:'no',label:'No'}];if(hm.length)opts.push({v:'hm',label:`Minas ocultas en ${h}`,card:hm[0]});if(hw.length)opts.push({v:'hw',label:`Alambrada oculta en ${h}`,card:hw[0]});
+  if((this.P[o].posture==='defend'||this.sc.ssr.hmAny===o)&&!this.sc.ssr.frozen&&!this.isWater(h)&&!this.hm[h].fort){const hm=this.hasAct(o,'hidden mines'),hw=this.P[o].posture==='defend'?this.hasAct(o,'hidden wire'):[],hpj=(this.pac&&this.P[o].posture==='defend')?this.hasAct(o,'hidden panji'):[];
+   const opts=[{v:'no',label:'No'}];if(hpj.length)opts.push({v:'hpj',label:`Trampa de pinchos oculta en ${h} (minas o alambrada)`,card:hpj[0]});if(hm.length)opts.push({v:'hm',label:`Minas ocultas en ${h}`,card:hm[0]});if(hw.length)opts.push({v:'hw',label:`Alambrada oculta en ${h}`,card:hw[0]});
    if(opts.length>1&&!ctx.noHidden){const a=yield this.ask(o,'hiddenFort',`El enemigo entra en ${h}. ¿Juegas una fortificación oculta?`,opts,{hex:h,cards:opts.filter(x=>x.card).map(x=>x.card)});
     if(a==='hm'){this.playCard(o,hm[0]);this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Minas ocultas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}
-    if(a==='hw'){this.playCard(o,hw[0]);this.hm[h].fort='wire';g.stop=true;this.L(`${SIDENAME[o]} juega Alambrada oculta en ${h}.`,'act');}}}
+    if(a==='hw'){this.playCard(o,hw[0]);this.hm[h].fort='wire';g.stop=true;this.L(`${SIDENAME[o]} juega Alambrada oculta en ${h}.`,'act');}
+    if(a==='hpj'){const k=yield this.ask(o,'panjiKind',`Trampa de pinchos oculta en ${h}: ¿minas (con ataque inmediato) o alambrada?`,[{v:'m',label:'Minas'},{v:'w',label:'Alambrada'}],{hex:h});this.playCard(o,hpj[0]);if(k==='m'){this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Trampa de pinchos: minas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}else{this.hm[h].fort='wire';g.stop=true;this.L(`${SIDENAME[o]} juega Trampa de pinchos: alambrada en ${h}.`,'act');}}}}
   if(this.pS===o&&!this.sc.ssr.frozen&&!this.isWater(h)&&!this.hm[h].fort&&!ctx.noHidden){const tr=this.hasAct(o,'trap'); // R12: Trampa (cualquier postura)
    if(tr.length){const a=yield this.ask(o,'trapAsk',`El enemigo entra en ${h}. ¿Juegas «Trampa»?`,[{v:'no',label:'No'},{v:'m',label:`Minas en ${h} y ataque de minas inmediato`},{v:'w',label:`Alambrada en ${h}`}],{hex:h,cards:tr});
     if(a==='m'){this.playCard(o,tr[0]);this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Trampa: minas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}
@@ -6829,6 +6836,7 @@ Object.assign(Game.prototype,{
  caveCanHit(p,t,h){const u=this.units[p.u];
   if(u.cave&&this.hm[t.hex].fort==='cave'&&!this.caveDown(t.hex,h))return false; // F102.2.2: desde dentro solo cuesta abajo
   const es=this.at(h,OTHER[u.side]);return es.some(e=>!e.cave||this.caveDown(h,t.hex));}, // los de dentro no se ven desde cuesta arriba
+ isCrestHex(h){/* T89.3.1: hex que muestra más de un nivel. Los datos del mapa no guardan las líneas de cresta: se toma como cresta un hex de colina con algún vecino de otro nivel (límite documentado en el oráculo) */const B=this.B,l=B.lv(h);return l>0&&NB[h].some(n=>ALLHEX.includes(n)&&B.lv(n)!==l);},
  *caveAsk(us,when){for(const u of us){if(!u||u.loc!=='map'||u.side!=='A'||CAT[u.k].tank||this.hm[u.hex].fort!=='cave')continue;
    const a=yield this.ask('A','caveIn',`${esName(u.k)} en ${u.hex} (cueva): ¿dentro o fuera de la cueva?`+(when==='fin'?' (fin de la orden)':''),[{v:'in',label:'Dentro de la cueva'},{v:'out',label:'Fuera de la cueva'}],{unit:u.id});
    const ins=a==='in';if(!!u.cave!==ins)this.L(`${esName(u.k)} ${ins?'entra en':'sale de'} la cueva de ${u.hex}.`,'minor');u.cave=ins;}},

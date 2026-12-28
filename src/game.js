@@ -293,15 +293,15 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
  *digIn(x){if(this.sc.ssr.frozen)return;for(;;){const cs=this.hasAct(x,'dig in');if(!cs.length)return;
   const hs=[...new Set(this.onMap(x).map(u=>u.hex))].filter(h=>!this.isWater(h)&&!this.hm[h].fort&&!this.hm[h].blaze&&!(this.sc.ssr.noFortHill&&this.B.lv(h)>0));if(!hs.length)return;
   const a=yield this.ask(x,'digin','Fin del avance del tiempo: puedes jugar «Atrincherarse» para colocar pozos de tirador con una unidad propia.',[{v:'no',label:'No'}].concat(hs.map(h=>({v:h,label:'Pozos en '+h,hex:h}))),{cards:cs});
-  if(a==='no')return;this.playCard(x,cs[0]);this.hm[a].fort='foxholes';this.L(`${SIDENAME[x]} juega Atrincherarse: pozos de tirador en ${a}.`,'act');}}
+  if(a==='no')return;if(this.audit)this.audit('digin',{s:x,hex:a,fort:this.hm[a].fort||null,blaze:!!this.hm[a].blaze,water:this.isWater(a),unit:this.at(a,x).length});this.playCard(x,cs[0]);this.hm[a].fort='foxholes';this.L(`${SIDENAME[x]} juega Atrincherarse: pozos de tirador en ${a}.`,'act');}}
  // ---------- daño y eliminación ----------
  *breakUnit(u,why){if(u.loc!=='map')return;
   if(this.sc.ssr.fists&&u.side==='L'&&!u.broken&&u.wpn&&this.commHex().has(u.hex)&&!this.wpns[u.wpn].broken){const a=yield this.ask('L','fists',`${this.uname(u)} en la Casa del Comisario va a romperse. ¿Rompes su arma en su lugar (Puños y piedras)?`,[{v:'no',label:'No, que se rompa la unidad'},{v:'yes',label:'Romper el arma'}],{unit:u.id});if(a==='yes'){this.wpns[u.wpn].broken=true;this.L(`Puños y piedras: se rompe el arma de ${esName(u.k)} en lugar de la unidad.`,'brk');return;}}
   const c=CAT[u.k];
   if(c.kind==='squad'&&!c.tank){const lw=this.hasAct(u.side,'light wounds');if(lw.length){
    const a=yield this.ask(u.side,'lightwounds',`${this.uname(u)} en ${u.hex} va a ${u.broken?'ser eliminado':'quedar dañado'}. ¿Jugar «Heridas leves» (pierdes 1 PV y el pelotón pasa a ser una dotación)?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Heridas leves'}],{cards:lw,unit:u.id});
-   if(a==='yes'){this.playCard(u.side,lw[0]);this.addVP(OTHER[u.side],1,'heridas leves');const t=this.teamFor(u.side);const nu=this.newUnit(t,u.side,{broken:u.broken,sup:u.sup,vet:u.vet,wpn:u.wpn,act:u.act});
-    if(u.wpn)this.wpns[u.wpn].unit=nu.id;nu.loc='map';nu.hex=u.hex;u.loc='pool';u.hex=null;u.wpn=null;this.L(`Heridas leves: ${esName(u.k)} se convierte en ${esName(t)}.`,'act');
+   if(a==='yes'){if(this.audit)this.audit('lwpre',{s:u.side,u:u.id,k:u.k,vp:this.vp(),hex:u.hex,broken:!!u.broken,sup:!!u.sup,vet:!!u.vet,wpn:u.wpn||null,act:!!u.act,q:this.P[u.side].q,why});this.playCard(u.side,lw[0]);this.addVP(OTHER[u.side],1,'heridas leves');const t=this.teamFor(u.side);const nu=this.newUnit(t,u.side,{broken:u.broken,sup:u.sup,vet:u.vet,wpn:u.wpn,act:u.act});
+    if(u.wpn)this.wpns[u.wpn].unit=nu.id;nu.loc='map';nu.hex=u.hex;u.loc='pool';u.hex=null;u.wpn=null;this.L(`Heridas leves: ${esName(u.k)} se convierte en ${esName(t)}.`,'act');if(this.audit)this.audit('lw',{s:u.side,old:u.id,nu:nu.id,vp:this.vp()});
     if(this.moveCtx&&this.moveCtx.ids.has(u.id))this.moveCtx.ids.add(nu.id);this.replaced=[u.id,nu.id];return;}}}
   if(u.broken&&this.pS===u.side&&c.kind==='squad'&&!c.tank&&this.pEncircle(u))return;
   if(u.broken){this.L(`${this.uname(u)} en ${u.hex} es eliminado${why?' ('+why+')':''}.`,'elim');yield* this.eliminate(u);}
@@ -384,7 +384,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
    if(a!=='yes')break;this.playCard(s,cs[0]);amb[s]++;this.L(`${SIDENAME[s]} juega Emboscada.`,'act');}}
   this.hold=true;try{
   for(const s of [ina,act]){for(let i=0;i<amb[s];i++){const os=this.at(h,OTHER[s]);if(!os.length)break;
-   const v=yield this.ask(OTHER[s],'ambushVictim','Emboscada: elige una de tus unidades en la melé para dañarla.',os.map(u=>({v:u.id,label:this.uname(u),unit:u.id})));yield* this.breakUnit(this.units[v],'emboscada');}}
+   const v=yield this.ask(OTHER[s],'ambushVictim','Emboscada: elige una de tus unidades en la melé para dañarla.',os.map(u=>({v:u.id,label:this.uname(u),unit:u.id})));if(this.audit)this.audit('ambush',{s,vs:this.units[v].side,u:v,hex:h,vhex:this.units[v].hex,vloc:this.units[v].loc,vbroken:!!this.units[v].broken});yield* this.breakUnit(this.units[v],'emboscada');}}
   }finally{this.hold=false;}this.checkEnd();
   if(!this.at(h,'A').length||!this.at(h,'L').length){yield* this.updateControlG();return;}
   const mfp=s=>this.at(h,s).reduce((a,u)=>{const t=this.st(u);return a+(CAT[u.k].tank?(u.broken?0:CAT[u.k].melee):t.fp+(t.box.includes('F')?1:0));},0);
@@ -408,6 +408,6 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
    const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));
    if(nq.length&&ok){const a=yield this.ask(s,'noq','Has ganado la melé: ¿jugar «Sin cuartel» para ganar 2 PV?',[{v:'yes',label:'Jugar Sin cuartel'},{v:'no',label:'No'}],{cards:nq});
-    if(a==='yes'){this.playCard(s,nq[0]);this.addVP(s,2,'sin cuartel');}}}
+    if(a==='yes'){if(this.audit)this.audit('noq',{s,vp:this.vp(),mynat:this.P[s].nat,opp:this.P[OTHER[s]].nat,NC:!!NC,survive:this.at(h,s).length,hex:h});this.playCard(s,nq[0]);this.addVP(s,2,'sin cuartel');if(this.audit)this.audit('noqdone',{s,vp:this.vp()});}}}
   yield* this.updateControlG();}
 }

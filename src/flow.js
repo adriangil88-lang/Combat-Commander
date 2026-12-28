@@ -338,7 +338,7 @@ Object.assign(Game.prototype,{
     if(opts.length===1)break;
     const a=yield this.ask(o,'onPass',`${SIDENAME[s]} ha pasado descartando cartas. ¿Respondes con una acción?`,opts,{cards:dm.concat(hu)});
     if(a==='no')break;
-    if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))yield* this.eliminate(t);}
+    if(a.startsWith('demo:')&&this.audit)this.audit('demo',{s:o,hex:a.slice(5),fort:this.hm[a.slice(5)].fort||null,tank:this.at(a.slice(5),OTHER[o]).some(u=>CAT[u.k].tank),mine:this.at(a.slice(5),o).length,passer:s,discarded:sel.length});if(a.startsWith('demo:')){const h=a.slice(5);this.playCard(o,dm[0]);this.L(`${SIDENAME[o]} juega Demoliciones en ${h}.`,'act');if(this.hm[h].fort)delete this.hm[h].fort;else for(const t of tankAt(h))yield* this.eliminate(t);}
     else{this.playCard(o,hu[0]);this.L(`${SIDENAME[o]} juega Unidad oculta.`,'act');yield* this.supportItem(o,'hidden');}}}
  },
  *stacking(){for(const s of [OTHER[this.active],this.active]){
@@ -480,16 +480,16 @@ Object.assign(Game.prototype,{
   const flame=ps.some(p=>p.w&&CAT[this.wpns[p.w].k].flame);
   // tirada de ataque
   const firingW=ps.filter(p=>p.w).map(p=>this.wpns[p.w]);
-  if(this.audit)this.audit('attackpre',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,base:g.fp,mods:st.mods.slice(),ghind:g.hind,ghh:g.hh,night:g.night||0,ctx:{smoke:!!ctx.smoke}});
+  if(this.audit)this.audit('attackpre',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,acts:[...st.played].map(c=>CARDS[c].act+'|'+CARDS[c].nat),spray:st.spray||null,post:this.P[s].posture,movIds:ctx.moving?[...ctx.moving]:null,base:g.fp,mods:st.mods.slice(),ghind:g.hind,ghh:g.hh,night:g.night||0,ctx:{smoke:!!ctx.smoke}});
   const r=yield* this.roll(s,'ataque de fuego',{jam:true,bad:(h,r)=>{const t=fpFinal+r.sum;return h===s?t<=9+ (this.at(T,o)[0]?0:0):t>=fpFinal+8;}});
   if(this.sc.ssr.beachhead&&s==='L'&&r.w===r.c&&firingW.some(w=>/Satchel Charge$/.test(w.k)))for(const h of targets)if(this.hm[h].fort==='bunker'&&g.sts.some(t=>adj(t.hex,h))){yield* this.info(['A','L'],`DESTRUCCIÓN DE BÚNKER (N9): el fuego doblado con la carga de demolición elimina el búnker de ${h} antes de las tiradas de defensa.`);this.L(`Destrucción de búnker (N9): doble con la carga de demolición; el búnker de ${h} es eliminado antes de las tiradas de defensa.`,'elim');delete this.hm[h].fort;}
   if(this.sc.ssr.streetFight&&s==='L'&&st.gren&&r.w===r.c){const adjE=[...new Set(targets)].flatMap(h=>this.at(h,o)).filter(x=>x.loc==='map');if(adjE.length){const v=adjE.length===1?adjE[0].id:yield this.ask(s,'streetFight','Combate callejero soviético: elige la unidad enemiga que se suprime (o rompe si ya lo está).',adjE.map(x=>({v:x.id,label:`${this.uname(x)} en ${x.hex}`,unit:x.id,hex:x.hex})));const x=this.units[v];if(x.sup||x.broken){yield* this.breakUnit(x,'combate callejero');}else{x.sup=true;this.L(`Combate callejero: ${esName(x.k)} queda suprimido.`,'brk');}}}
   let total=fpFinal+r.sum;if(this.usn&&this.usn.h===s&&(yield this.ask(s,'usnUse',`Francotirador urbano (+${this.usn.v}): ¿lo entregas para sumarlo a esta tirada de ataque?`,[{v:'no',label:'No'},{v:'yes',label:'Entregar (+'+this.usn.v+')'}]))==='yes'){total+=this.usn.v;this.L(`${SIDENAME[s]} entrega el Francotirador urbano: +${this.usn.v}.`,'act');this.usn=null;}let airb=art&&this.B.h[T].t==='Woods'?2:0;total+=airb;
   this.L(`Ataque: PF ${fpFinal}${g.night?' (noche −'+g.night+')':''} + ${r.sum}${airb?' +2 explosión en copas':''} = ${total}.`,'fire');
   if(r.jammed&&firingW.length){for(const w of firingW)if(!CAT[w.k].oneuse)this.breakWpn(w,'¡encasquillada!');}
-  if(st.sus&&r.w===r.c){for(let i=0;i<st.sus;i++){const mg=firingW.filter(w=>w.loc==='unit'&&(CAT[w.k].mg||CAT[w.k].mortar));if(mg.length){const wv=mg.length===1?mg[0].id:yield this.ask(s,'sustainBreak','Fuego sostenido con dobles: elige el arma que se avería.',mg.map(w=>({v:w.id,label:esName(w.k)})));this.breakWpn(this.wpns[wv]||mg[0],'fuego sostenido con dobles');}}}
+  if(st.sus&&r.w===r.c){for(let i=0;i<st.sus;i++){const mg=firingW.filter(w=>w.loc==='unit'&&(CAT[w.k].mg||CAT[w.k].mortar));if(mg.length){const wv=mg.length===1?mg[0].id:yield this.ask(s,'sustainBreak','Fuego sostenido con dobles: elige el arma que se avería.',mg.map(w=>({v:w.id,label:esName(w.k)})));if(this.audit)this.audit('sustainbreak',{s,w:(this.wpns[wv]||mg[0]).id});this.breakWpn(this.wpns[wv]||mg[0],'fuego sostenido con dobles');}}}
   for(const p of ps)if(p.w&&CAT[this.wpns[p.w].k].oneuse&&this.wpns[p.w].loc==='unit'){this.L(`${esName(this.wpns[p.w].k)} se consume.`,'minor');this.elimWpn(this.wpns[p.w]);}
-  if(this.audit)this.audit('attack',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,base:g.fp,mods:st.mods.slice(),ghind:g.hind,ghh:g.hh,roll:r.sum,total,extra:total-fpFinal-r.sum,airb,usnv:total-fpFinal-r.sum-airb,night:g.night||0,art,flame,ctx:{smoke:!!ctx.smoke,moving:!!ctx.moving,op:!!ctx.op}});
+  if(this.audit)this.audit('attack',{s,ps:ps.map(p=>({u:p.u,w:p.w||null})),targets:targets.slice(),fp:fpFinal,acts:[...st.played].map(c=>CARDS[c].act+'|'+CARDS[c].nat),spray:st.spray||null,dbl:r.w===r.c,sus:st.sus,jam:!!r.jammed,base:g.fp,mods:st.mods.slice(),ghind:g.hind,ghh:g.hh,roll:r.sum,total,extra:total-fpFinal-r.sum,airb,usnv:total-fpFinal-r.sum-airb,night:g.night||0,art,flame,ctx:{smoke:!!ctx.smoke,moving:!!ctx.moving,op:!!ctx.op}});
   yield* this.defend(o,targets,total,{mort:ps.length>0&&ps.every(p=>p.w&&/Mortar/.test(this.wpns[p.w].k)),hasW:ps.some(p=>p.w||CAT[this.units[p.u].k].tank),art,flame,fromHexes:[...new Set(g.sts.map(t=>t.hex))],moving:ctx.moving,spray:st.spray});
  },
  refreshPieces(ps){const res=[];for(const p of ps){if(p.w){const w=this.wpns[p.w];if(!w||w.loc!=='unit'||w.broken)continue;const u=this.units[w.unit];if(!u||u.loc!=='map'||u.broken||u.sup)continue;res.push({u:u.id,w:w.id});}
@@ -525,9 +525,9 @@ Object.assign(Game.prototype,{
     if(!opts.length)break;
     const a=yield this.ask(o,'defActs',`Te atacan con un total de ${tot}. ${this.uname(u)} en ${h} tiene moral ${this.morale(u,co)}. ¿Juegas alguna acción antes de tu tirada de defensa?`,[{v:'no',label:'Tirar defensa'}].concat(opts),{cards:opts.map(x=>x.card),unit:u.id,attack:tot});
     if(a==='no')break;const op=opts.find(x=>x.v===a);this.playCard(o,op.card);
-    if(a==='conceal'){const cv=Math.max(...targets.map(t=>this.hexCover(t,co)))+(this.sc.ssr.winterCamo&&o==='L'?2:0);tot-=cv;this.L(`${SIDENAME[o]} juega Camuflaje: el ataque baja a ${tot}.`,'act');}
-    if(a==='htrench'){this.hm[h].fort='foxholes';this.L(`${SIDENAME[o]} juega Pozos ocultos en ${h}.`,'act');}
-    if(a==='hpill'){this.hm[h].fort='pillbox';this.L(`${SIDENAME[o]} juega Fortín oculto en ${h}.`,'act');}}
+    if(a==='conceal'){const cv=Math.max(...targets.map(t=>this.hexCover(t,co)))+(this.sc.ssr.winterCamo&&o==='L'?2:0);if(this.audit)this.audit('conceal',{o,cv,before:tot,hex:h,hedge:!!hedge,wall:!!wall,shingle:!!shingle,mort:!!f.mort,targets:targets.slice(),flame:!!f.flame,art:!!f.art,mine:!!f.mine,winter:!!(this.sc.ssr.winterCamo&&o==='L')});tot-=cv;this.L(`${SIDENAME[o]} juega Camuflaje: el ataque baja a ${tot}.`,'act');}
+    if(a==='htrench'&&this.audit)this.audit('hidden',{kind:'ht',s:o,hex:h,fort:this.hm[h].fort||null,bld:this.B.h[h].t==='Building',water:this.isWater(h),post:this.P[o].posture});if(a==='htrench'){this.hm[h].fort='foxholes';this.L(`${SIDENAME[o]} juega Pozos ocultos en ${h}.`,'act');}
+    if(a==='hpill'&&this.audit)this.audit('hidden',{kind:'hp',s:o,hex:h,fort:this.hm[h].fort||null,obj:!!this.B.h[h].obj,water:this.isWater(h),post:this.P[o].posture,other:Object.values(this.hm).some(x=>x.fort==='pillbox')});if(a==='hpill'){this.hm[h].fort='pillbox';this.L(`${SIDENAME[o]} juega Fortín oculto en ${h}.`,'act');}}
    const ml=this.morale(u,co);
    if(this.audit)this.audit('defpre',{unit:u.id,k:u.k,hex:u.hex,ml,b:u.broken,sp:u.sup,art:!!f.art,flame:!!f.flame,mort:!!f.mort,mine:!!f.mine,creep:!!f.creep,hedge:!!(typeof hedge!=='undefined'&&hedge),wall:!!(typeof wall!=='undefined'&&wall),shingle:!!(typeof shingle!=='undefined'&&shingle)});
    const r=yield* this.roll(o,'defensa de '+esName(u.k),{bad:(hh,r)=>{const d=ml+r.sum;return hh===o?d<tot:d>=tot;}});
@@ -608,7 +608,7 @@ Object.assign(Game.prototype,{
    const can=ps.filter(p=>this.canHit(p,T));let sel=can;
    if(can.length>1){sel=(yield this.ask(s,'firePieces','¿Qué piezas con PF recuadrado disparan?',can.map(p=>({v:p.u+'|'+(p.w||''),label:this.pLabel(p),unit:p.u})),{multi:{min:1,max:can.length},target:T})).map(x=>{const [u,w]=x.split('|');return {u,w:w||null};});}
    if(this.groupValid(sel))yield* this.fireAttack(s,sel,[T],{});return true;}
-  if(a.startsWith('sg:')){const h=a.slice(3);const c=this.hasAct(s,'smoke grenades')[0];this.playCard(s,c);this.L(`${SIDENAME[s]} juega Granadas de humo en ${h}.`,'act');this.putSmoke(h);return true;}
+  if(a.startsWith('sg:')){const h=a.slice(3);const c=this.hasAct(s,'smoke grenades')[0];this.playCard(s,c);if(this.audit)this.audit('sg',{s,hex:h,water:this.isWater(h),blaze:!!this.hm[h].blaze,ids:[...ctx.ids]});this.L(`${SIDENAME[s]} juega Granadas de humo en ${h}.`,'act');this.putSmoke(h);return true;}
   return false;},
  mudBlock(us,a,b){const k=this.sc.ssr.mudGun;if(!k)return false;if(!us.some(u=>u.wpn&&this.wpns[u.wpn].k===k))return false;if(this.B.h[b].t==='Building')return false;const l=this.B.link(a,b);return !(l==='road'||l==='rail'||l==='railroad');},
  *moveGroup(s,us,ctx){const g={us,spent:0,road:false};let moved=false;const startWire=this.hm[us[0].hex].fort==='wire';
@@ -665,8 +665,8 @@ Object.assign(Game.prototype,{
   if((this.P[o].posture==='defend'||this.sc.ssr.hmAny===o)&&!this.sc.ssr.frozen&&!this.isWater(h)&&!this.hm[h].fort){const hm=this.hasAct(o,'hidden mines'),hw=this.P[o].posture==='defend'?this.hasAct(o,'hidden wire'):[];
    const opts=[{v:'no',label:'No'}];if(hm.length)opts.push({v:'hm',label:`Minas ocultas en ${h}`,card:hm[0]});if(hw.length)opts.push({v:'hw',label:`Alambrada oculta en ${h}`,card:hw[0]});
    if(opts.length>1&&!ctx.noHidden){const a=yield this.ask(o,'hiddenFort',`El enemigo entra en ${h}. ¿Juegas una fortificación oculta?`,opts,{hex:h,cards:opts.filter(x=>x.card).map(x=>x.card)});
-    if(a==='hm'){this.playCard(o,hm[0]);this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Minas ocultas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}
-    if(a==='hw'){this.playCard(o,hw[0]);this.hm[h].fort='wire';g.stop=true;this.L(`${SIDENAME[o]} juega Alambrada oculta en ${h}.`,'act');}}}
+    if(a==='hm'&&this.audit)this.audit('hidden',{kind:'hm',s:o,hex:h,fort:this.hm[h].fort||null,water:this.isWater(h),post:this.P[o].posture,advance:!!advance,hmAny:this.sc.ssr.hmAny===o});if(a==='hm'){this.playCard(o,hm[0]);this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Minas ocultas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}
+    if(a==='hw'&&this.audit)this.audit('hidden',{kind:'hw',s:o,hex:h,fort:this.hm[h].fort||null,water:this.isWater(h),post:this.P[o].posture,advance:!!advance,hmAny:this.sc.ssr.hmAny===o});if(a==='hw'){this.playCard(o,hw[0]);this.hm[h].fort='wire';g.stop=true;this.L(`${SIDENAME[o]} juega Alambrada oculta en ${h}.`,'act');}}}
   if(this.pS===o&&!this.sc.ssr.frozen&&!this.isWater(h)&&!this.hm[h].fort&&!ctx.noHidden){const tr=this.hasAct(o,'trap'); // R12: Trampa (cualquier postura)
    if(tr.length){const a=yield this.ask(o,'trapAsk',`El enemigo entra en ${h}. ¿Juegas «Trampa»?`,[{v:'no',label:'No'},{v:'m',label:`Minas en ${h} y ataque de minas inmediato`},{v:'w',label:`Alambrada en ${h}`}],{hex:h,cards:tr});
     if(a==='m'){this.playCard(o,tr[0]);this.hm[h].fort='mines';this.L(`${SIDENAME[o]} juega Trampa: minas en ${h}.`,'act');yield* this.mineAttack(g.us.filter(u=>u.hex===h),h);}

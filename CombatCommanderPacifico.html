@@ -5547,7 +5547,7 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
  *roll(s,why,o){o=o||{};
   for(;;){const P=this.P[s];if(!P.deck.length)this.reshuffle(s);const c=P.deck.pop();P.disc.push(c);this.rc=(this.rc||0)+1;const last=P.deck.length===0;
    const cd=CARDS[c];const r={w:cd.w,c:cd.c,sum:cd.w+cd.c,prod:cd.w*cd.c,tr:cd.tr,card:c,side:s,why};this.lastRoll=r;
-   const TRN={j:'¡Encasquillada!',s:'¡Francotirador!',e:'¡Evento!',t:'¡Tiempo!'};
+   const TRN={j:'¡Encasquillada!',s:'¡Francotirador!',e:'¡Evento!',t:'¡Tiempo!',d:'¡Dispersar!'};
    this.L(`${SIDENAME[s]} tira (${why}): ${cd.w}+${cd.c}=${r.sum}${cd.tr&&!o.noTrig&&!this.inTrig?' '+TRN[cd.tr]:''}`,'roll');
    const h=this.init;
    if(this.opts.askInit!==false&&!this.noInit&&((this.opts.initAlways||[]).includes(h)||(o.bad&&o.bad(h,r))||(r.tr&&!o.noTrig&&!this.inTrig)||(h===s&&r.tr==='j'&&o.jam&&!o.noTrig&&!this.inTrig))){/* 9.1: puede cancelar cualquier tirada, también su propia ¡Encasquillada! */
@@ -5560,8 +5560,17 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
     if(cd.tr==='t'&&!last)yield* this.timeAdvance(s,'¡Tiempo!');
     else if(cd.tr==='e'){this.inTrig++;try{yield* this.eventTrigger(s);}finally{this.inTrig--;}}
     else if(cd.tr==='s'){this.inTrig++;try{yield* this.sniper(s);}finally{this.inTrig--;}}
-    else if(cd.tr==='j'&&o.jam){r.jammed=true;}}
+    else if(cd.tr==='j'&&o.jam){r.jammed=true;}
+    else if(cd.tr==='d'){this.inTrig++;try{yield* this.disperse(s);}finally{this.inTrig--;}}
+    if(this.pac&&this.pendSight&&this.pendSight.length){const ps=this.pendSight;this.pendSight=null;for(const hx of ps)yield* this.sightOffer(s,hx);}
+   }
    return r;}}
+ /* 1.9.2 Disparador de Dispersar: quien tira quita un marcador de humo o de bengala del mapa (el humo vuelve a la taza, la bengala a la reserva) */
+ *disperse(s){const opts=[];for(const h of ALLHEX)if(this.hm[h].smoke)opts.push({v:'smoke:'+h,label:'Humo ('+this.hm[h].smoke+') en '+h,hex:h});(this.stars||[]).forEach((h,i)=>opts.push({v:'star:'+i,label:'Bengala en '+h,hex:h}));
+  if(!opts.length){this.L('¡Dispersar!: no hay humo ni bengalas en el mapa.','minor');return;}
+  const v=opts.length===1?opts[0].v:yield this.ask(s,'disperse','¡Dispersar!: retira un marcador de humo o de bengala del mapa.',opts);
+  if(opts.length===1)yield* this.info([s],'¡Dispersar! (1.9.2): se retira '+opts[0].label+', el único marcador de humo o bengala del mapa.');
+  const [k,x]=v.split(':');if(k==='smoke'){this.smokePool.push(this.hm[x].smoke);delete this.hm[x].smoke;this.L('¡Dispersar!: se retira el humo de '+x+'.','minor');}else{const h=this.stars.splice(+x,1)[0];this.L('¡Dispersar!: se retira la bengala de '+h+'.','minor');}}
  // ---------- avance del tiempo ----------
  *timeAdvance(s,why){
   this.time++;this.L(`AVANCE DEL TIEMPO (${why}) → casilla ${this.time}.`,'time');
@@ -5702,7 +5711,8 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   for(const w of Object.values(this.wpns)){if(!w.broken||w.loc!=='unit')continue;const C=CAT[w.k];
    if(!C.fix||!C.elim)continue;if(num>=C.fix[0]&&num<=C.fix[1]){w.broken=false;this.L(`${esName(w.k)} se repara (hex. ${num}).`,'good');}
    else if(num>=C.elim[0]&&num<=C.elim[1]){this.L(`${esName(w.k)} averiada queda eliminada (hex. ${num}).`,'elim');this.elimWpn(w);}}
-  if(this.pS||this.pac)yield* this.sightOffer(s,h);
+  if(this.pac&&this.inTrig){(this.pendSight=this.pendSight||[]).push(h);}/* 1.8.2: el marcador se mueve AL CONCLUIR el disparador */
+  else if(this.pS||this.pac)yield* this.sightOffer(s,h);
   return h;}
  *sniper(s){const h=yield* this.randomHex(s);const R=(this.sc.ssr.caves&&s==='A')?2:1;
   const cand=this.onMap().filter(u=>hexDist(u.hex,h)<=R);this.L(`¡Francotirador ${SIDENAME[s].toLowerCase()} en ${h}!`,'sniper');

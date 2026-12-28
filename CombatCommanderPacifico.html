@@ -6175,14 +6175,14 @@ Object.assign(Game.prototype,{
   if(this.heroOnly&&!opSet){const h=this.units[this.heroOnly];h.act=true;return [h];}
   const isAct=u=>opSet?(opSet.has(u.id)||(!this.isHero(u)&&((this.P[s].opUsed&&this.P[s].opUsed.has(u.id))||u.act))):(u.act&&!this.isHero(u));
   const pool=this.onMap(s).filter(u=>!isAct(u));
-  const first=pool.filter(u=>elig(u)||(this.isLeader(u)&&pool.some(o=>o!==u&&!this.isLeader(o)&&this.inRadius(u,o)&&elig(o))));
+  const solo=kind==='repair';/* O24.6: se activa SOLO la unidad con el arma averiada, sin el grupo de mando */const first=pool.filter(u=>elig(u)||(!solo&&this.isLeader(u)&&pool.some(o=>o!==u&&!this.isLeader(o)&&this.inRadius(u,o)&&elig(o))));
   if(!first.length)return [];
   const v=yield this.ask(s,'activate',prompt,first.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})).concat(opSet?[{v:'cancel',label:'Cancelar'}]:[]),{actKind:kind});
   if(v==='cancel')return [];
   const L=this.units[v];const res=[L];
   if(this.isLeader(L)){const subOk=o=>kind==='fire'?!o.broken:elig(o); // O14.1/O20.1: «algunas o ninguna» de las unidades en el radio; basta con que UNA activada tenga objetivo
    const cdn=h=>this.at(h,s).some(x=>this.isLeader(x)&&CAT[x.k].nat==='B');const ch=this.sc.ssr.chatelain&&L.k==='F:Lt Chatelain';/* 58: Chatelain no activa unidades apiladas con un líder canadiense */
-   const sub=ch&&cdn(L.hex)?[]:pool.filter(o=>o!==L&&!this.isLeader(o)&&this.inRadius(L,o)&&subOk(o)&&!(ch&&cdn(o.hex)));
+   const sub=solo||ch&&cdn(L.hex)?[]:pool.filter(o=>o!==L&&!this.isLeader(o)&&this.inRadius(L,o)&&subOk(o)&&!(ch&&cdn(o.hex)));
    if(sub.length){const sel=yield this.ask(s,'activateSub',`${esName(L.k)} (mando ${this.cmdOf(L)}) puede activar además estas unidades:`,sub.map(u=>({v:u.id,label:`${this.uname(u)} en ${u.hex}`,unit:u.id,hex:u.hex})),{multi:{min:0,max:sub.length},actKind:kind,leader:L.id});
     for(const id of sel)res.push(this.units[id]);
     if(kind==='fire'&&!res.some(u=>elig(u))){const e=sub.find(u=>elig(u));if(e){res.push(e);this.L(`${esName(e.k)} se activa también: al menos una unidad activada debe tener objetivo (O20.1).`,'minor');}}}}
@@ -6883,11 +6883,12 @@ Object.assign(Game.prototype,{
    for(const side of ['A','L'])if(this.at(x,side).length)yield* this.defend(side,[x],tot,{art:true,fromHexes:[]});}
   this.artyHex=null;},
  /* O24.4 / O24.5 */
+ losAir(a,b){/* O24.4/O24.5 + T89: la LDV del avión se comprueba como si ocupara una colina de nivel 5 */const H=this.B.h[a],sv={lv:H.lv,t:H.t},sc=this.losCache;try{H.lv=5;if(H.t==='Gully')H.t='Open';this.losCache={};return this.los(a,b);}finally{H.lv=sv.lv;H.t=sv.t;this.losCache=sc;}},
  *airRun(s,kind){const o=OTHER[s];const ah=this.air[s];if(!ah)return;const fp=kind==='bomb'?12:9;
   const cancelled=()=>!this.air||this.air[s]!==ah; // «Pull Up!»: un evento de Apoyo aéreo cancela la pasada
-  if(kind==='bomb'){const hs=ALLHEX.filter(h=>h!==ah&&this.at(h,o).length&&this.los(ah,h).ok);
+  if(kind==='bomb'){const hs=ALLHEX.filter(h=>h!==ah&&this.at(h,o).length&&this.losAir(ah,h).ok);
    if(hs.length){const t=yield this.ask(s,'airHex','Bombardeo: elige el hexágono objetivo.',hs.map(h=>({v:h,label:h,hex:h})));
-    const rng=hexDist(ah,t),l=this.los(ah,t);const rr=yield* this.roll(s,'puntería del bombardero',{bad:(h,r)=>{const hit=r.prod-(l.hind||0)>rng;return h===s?!hit:hit;}});
+    const rng=hexDist(ah,t),l=this.losAir(ah,t);const rr=yield* this.roll(s,'puntería del bombardero',{bad:(h,r)=>{const hit=r.prod-(l.hind||0)>rng;return h===s?!hit:hit;}});
     if(cancelled()){this.L('¡Arriba! El evento de Apoyo aéreo cancela el bombardeo.','warn');return;}
     if(rr.prod-(l.hind||0)>rng)yield* this.artyImpact(s,t,fp,true);else this.L('El bombardeo falla.','minor');}
    if(!cancelled())this.air[s]=null;return;}
@@ -6895,7 +6896,7 @@ Object.assign(Game.prototype,{
   let h=ah;
   for(let i=0;i<40;i++){h=dirNeighbor(h,+d);if(!h||!ALLHEX.includes(h))break;
    if(cancelled()){this.L('¡Arriba! El evento de Apoyo aéreo cancela el ametrallamiento.','warn');return;}
-   if((this.at(h,'A').length||this.at(h,'L').length)&&this.los(ah,h).ok)yield* this.artyImpact(s,h,fp,true);}
+   if((this.at(h,'A').length||this.at(h,'L').length)&&this.losAir(ah,h).ok)yield* this.artyImpact(s,h,fp,true);}
   if(!cancelled())this.air[s]=null;}
 });
 

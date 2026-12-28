@@ -101,3 +101,8 @@ Cubre O20.2.3 / 11.5: alcance de la Tirada de Puntería, producto de dados, impa
 Resultado: 436 partidas, 0 violaciones del motor; 6/6 mutantes detectados. Falsos positivos corregidos: la ventaja de altura ±1 sí modifica el PF de Ordnance.
 Límites dentro del oráculo (`skipped_unverified`): LDV del observador (explorador / observador de mortero, regla de escenario) y PF en escenarios nocturnos.
 Hooks añadidos (sin cambio de comportamiento): `ordpre`, `target.hit`, `ordres`.
+
+## Oráculo nº11 (audit11/oracle11.js + mutate11.py) — Escenarios aleatorios (EA1–EA15, RS.7, RS.11.1)
+Cubre el generador `rsgGen`/`rsgBuild` con respuestas aleatorias, siempre-primera y siempre-última: mapa 1–12, nación aliada posible por año y nación del Eje, calidades, OB elegida entre las ofrecidas, compras RS.7 (sin radio, sin repetir, al menos una, empieza el bando con ventaja), recálculo independiente de PV (OB + compras + fortificaciones + radio), defensor = bando con ventaja, presupuesto de fortificaciones (nunca se ofrece ni se gasta más del restante, un solo tipo de minas, solo el defensor), radio RS.11.1 comprada por el atacante, líderes sin repetir, escenario construido (profundidades de despliegue, órdenes 1–6, muerte súbita, posturas, primer jugador, bordes opuestos, piezas existentes, fortificaciones solo del defensor) y partidas IA completas.
+Resultado: 1200 generaciones, 100 partidas jugadas, 0 violaciones; 10/10 mutantes detectados.
+Límites dentro del oráculo (`skipped_unverified`): contenido de las tablas EA2/EA3/EA5/RS.7 (el repo no tiene el texto del Cuaderno; solo se verifican invariantes) y tiradas de apoyo sin radio disponible.

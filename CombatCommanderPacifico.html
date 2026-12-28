@@ -5447,6 +5447,7 @@ class Game{
   if(this.sc.ssr.stal){if(this.hm[h].rub||this.B.h[h].t==='Rubble'||this.hm[h].ratRubble)best=Math.max(best,2+this.rubAdj(h));const fg=this.at(h).reduce((q,x)=>q+this.fig(x),0);if(fg>7)best-=fg-7;}
   if(this.sc.ssr.beachhead&&t.t==='CTrench'&&(o.art||o.mort))best+=1;/* N7.4 */
   if(o.shingle)best=Math.max(best,3);/* N7.2 */
+  if(this.pac){const fgp=this.at(h,'A').concat(this.at(h,'L')).reduce((q,x)=>q+this.fig(x),0);if(fgp>7)best-=fgp-7;}/* CC:P 15.2.2 / T81.3.2: −1 Cobertura por figura sobre 7 (ambos bandos) */
   if(!o.art){if(o.hedge)best=Math.max(best,this.sc.ssr.bocage?2:1);if(o.wall)best=Math.max(best,2);}
   return best;}
  morale(u,o){return this.st(u).ml+this.hexCover(u.hex,o);}
@@ -5454,7 +5455,7 @@ class Game{
  isWater(h){return !!TER[this.B.h[h].t].water&&!this.B.h[h].bridge;} // T80: un hex con puente no es agua
  impass(h){return !!TER[this.B.h[h].t].imp||!!this.hm[h].blaze;}
  // ---------- línea de visión ----------
- get STK(){return this.sc.ssr.stal?99:7;}
+ get STK(){return this.sc.ssr.stal?99:(this.pac&&!this.inSetup?99:7);} get AISTK(){return this.sc.ssr.stal?99:7;}
  sewerSide(){return this.pS||this.sc.ssr.stalSewer||null;}
  isRub(h){return !!(this.hm[h].rub||this.hm[h].ratRubble||this.B.h[h].t==='Rubble');}
  rubAdj(h){return NB[h].filter(x=>this.isRub(x)).length;}
@@ -5646,10 +5647,10 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
  *eliminate(u,noVP){const s=u.side;const c=CAT[u.k];const h=u.hex;{const ev=[];if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader')ev.push('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.');if(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike))ev.push(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`);const FG0=this.sc.ssr.fixedGun;if(u.wpn&&FG0&&!FG0.noDrop&&this.wpns[u.wpn].k===FG0.k&&h===FG0.hex)ev.push(`El ${esName(FG0.k)} no puede ser eliminado: queda en ${h}.`);if(ev.length)yield* this.info(['A','L'],'ACCIÓN AUTOMÁTICA DEL MOTOR:\n'+ev.join('\n'));}
   if(this.sc.ssr.maze&&!this.mazeOff&&this.elimCause&&s==='A'&&CAT[u.k].nat==='G'&&CAT[u.k].ml<=7&&c.kind!=='leader'){this.mazeOff=1;this.L('Un soldado alemán no étnico revela el trazado: el Laberinto confuso queda anulado.','good');}
   const hl=!!(this.sc.ssr.heroPool&&this.sc.ssr.heroLike&&u.k.endsWith(this.sc.ssr.heroLike));if(hl)this.L(`${esName(u.k)} vuelve a la mezcla de fichas sin ganar ni perder PV (Medalla de Honor).`,'good');
-  u.loc=(c.kind==='hero'||c.tank||hl)?'pool':'cas';u.hex=null;u.sup=false;u.vet=false;u.broken=false;
-  if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
+  const bz=!!(this.pac&&this.P[s].posture==='banzai'&&this.P[s].nat==='J'&&c.kind!=='hero'&&!c.tank&&!hl);u.loc=bz?'time':(c.kind==='hero'||c.tank||hl)?'pool':'cas';if(bz){u.slot=Math.min(12,this.time+1);this.L(`${esName(u.k)} (Banzai) vuelve a la casilla ${u.slot} del marcador de tiempo en lugar de la pista de bajas (17.2c).`,'time');}u.hex=null;u.sup=false;u.vet=false;u.broken=false;
+  if(u.wpn&&bz){this.wpns[u.wpn].broken=false;}else if(u.wpn){const w=this.wpns[u.wpn];const FG=this.sc.ssr.fixedGun;if(FG&&!FG.noDrop&&w.k===FG.k&&h===FG.hex){w.loc='drop';w.unit=null;w.hex=h;w.broken=false;u.wpn=null;this.L(`El ${esName(w.k)} no puede ser eliminado: queda en ${h}.`,'good');}else{w.loc='cas';w.unit=null;w.broken=false;this.P[s].casW.push(w.id);u.wpn=null;}}
   if(c.tank&&h){const cur=this.hm[h].smoke||0;if(cur<3&&!this.isWater(h)){if(cur)this.smokePool.push(cur);this.hm[h].smoke=3;}this.L(`${esName(u.k)} es destruido en ${h}: humo (3) y sus piezas vuelven a la reserva.`,'elim');if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'tanque destruido');}
-  else if(c.kind!=='hero'&&!hl){this.P[s].cas.push(u.id);if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'eliminación');}
+  else if(c.kind!=='hero'&&!hl){if(!bz)this.P[s].cas.push(u.id);if(!noVP)this.addVP(OTHER[s],this.vpVal(u)*(this.chitDouble('X',OTHER[s])&&(!this.sc.ssr.evasion||s==='A')?2:1),'eliminación');}
   if(this.sc.ssr.sherman&&u.sherman){for(const o of Object.values(this.wpns))if(o.k==='U:Pack Howitzer'&&o.unit===u.id){}}
   this.updateControl();
   if(!this.hold)this.checkEnd();}
@@ -6351,7 +6352,6 @@ Object.assign(Game.prototype,{
   if(this.sc.ssr.beachhead&&TER[ht.t].dyle&&us.length>1)return Infinity;/* N7.3 se entra solo */
   if(e==='Fence')c+=1;if(e==='Wall')c+=this.sc.ssr.wallBocage?2:1;if(e==='Hedge')c+=this.sc.ssr.bocage?((this.sc.ssr.bocageGerman&&us[0]&&us[0].side==='A')?1:2):1;
   if(this.sc.ssr.nightBP&&ht.t!=='Open'&&!TER[ht.t].dyle&&!(this.sc.ssr.nightNoMove&&us[0]&&this.sc.ssr.nightNoMove[us[0].side]))c+=1;/* N5.2 */
-  if(B.lv(to)>B.lv(from))c+=1;
   {const M=this.sc.ssr.mv1&&us[0]&&this.sc.ssr.mv1[us[0].side];if(M&&(M==='all'||us.some(x=>/FFI/.test(x.k))))c=1;}/* maquis: 1 PM por hex */
   return c;},
  mvLeft(g){const eb=this.moveCtx&&this.moveCtx.mvBonus&&g.us.length&&g.us[0].side===this.moveCtx.side?1:0;return Math.min(...g.us.map(u=>this.st(u).mv+(g.road&&!CAT[u.k].tank?1:0)))-g.spent+eb;},
@@ -7406,7 +7406,7 @@ const AI=(function(){
    const ps=[];for(const x of us)ps.push(...g.pieces(x));const b=bestAttack(g,s,ps);if(b)res.push({u,score:b.score*(us.length>1?1.05:1),b});}
   res.sort((a,b)=>b.score-a.score);return res;}
  function moveGain(g,s,u){if(!g.canStep(u))return 0;const here=hexValue(g,s,u.hex,u);const reach=reachable(g,[u],u.hex,g.st(u).mv);let best=0;
-  for(const h in reach){if(g.figIn(h,s)+g.fig(u)>g.STK)continue;const v=hexValue(g,s,h,u)-here;if(v>best)best=v;}return best;}
+  for(const h in reach){if(g.figIn(h,s)+g.fig(u)>g.AISTK)continue;const v=hexValue(g,s,h,u)-here;if(v>best)best=v;}return best;}
  function reachable(g,us,from,mp){const dist={[from]:0},prev={};const q=[from];
   while(q.length){q.sort((a,b)=>dist[a]-dist[b]);const h=q.shift();
    for(const n of NB[h]){const c=g.moveCost(us,h,n);if(c===Infinity)continue;const roadB=(g.B.h[n].road)?1:0;const nd=dist[h]+c;if(nd>mp+roadB)continue;if(g.hm[h].fort==='wire'&&h!==from)continue;
@@ -7427,7 +7427,7 @@ const AI=(function(){
     const th=foes.reduce((a,u)=>a+mfpOf(g,u),0)+bonE;const gainU=foes.reduce((a,u)=>a+VAL(g,u),0)*1.5;
     const og=g.B.h[T].obj&&g.objCtl[g.B.h[T].obj]!==s?(gl.find(o=>o.h===T)||{w:1}).w*2.5:0;
     const nl=adj.filter(u=>!g.isLeader(u));const variants=[nl];if(nl.length!==adj.length)variants.push(adj);
-    for(const mem of variants){if(!mem.length)continue;if(g.figIn(T,s)+mem.reduce((a,u)=>a+g.fig(u),0)>g.STK)continue;
+    for(const mem of variants){if(!mem.length)continue;if(g.figIn(T,s)+mem.reduce((a,u)=>a+g.fig(u),0)>g.AISTK)continue;
      const mine=mem.reduce((a,u)=>a+mfpOf(g,u),0)+bonus;const k=th-mine;const pw=pGT(k),pt=DIFF[k]||0;
      const lossU=mem.reduce((a,u)=>a+VAL(g,u),0)*1.5;
      const ev=(pw*(gainU+og)+pt*(gainU-lossU)-(1-pw-pt)*lossU)*0.85;
@@ -7518,7 +7518,7 @@ const AI=(function(){
    if(best)return best;return has('end')?'end':opts.find(x=>x.unit)?opts.find(x=>x.unit).v:opts[opts.length-1].v;}
   case 'moveGroup':if(plan.extra&&plan.extra.assault&&g.aiPlan.extra.assault.members.length)return opts.filter(x=>plan.extra.assault.members.includes(x.v)).map(x=>x.v);return opts.map(x=>x.v);
   case 'moveStep':{const gr=d.group.map(id=>g.units[id]);const here=gr[0].hex;const reach=reachable(g,gr,here,d.left);
-   const gf=gr.reduce((a,u)=>a+g.fig(u),0);const over=h=>{const f=g.at(h,s).filter(u=>!gr.includes(u)).reduce((a,u)=>a+g.fig(u),0);return f+gf>g.STK?40:0;};
+   const gf=gr.reduce((a,u)=>a+g.fig(u),0);const over=h=>{const f=g.at(h,s).filter(u=>!gr.includes(u)).reduce((a,u)=>a+g.fig(u),0);return f+gf>g.AISTK?40:0;};
    let best=here,bv=hexValue(g,s,here,gr[0])+0.6-over(here);for(const h in reach){if(h===here)continue;const v=hexValue(g,s,h,gr[0])-over(h);if(v>bv){bv=v;best=h;}}
    if(has('exit')&&exitWanted(g,s))return 'exit';
    if(best===here)return 'stop';const st=firstStep(reach,here,best);return has(st)?st:'stop';}
@@ -7526,7 +7526,7 @@ const AI=(function(){
    let best=null,bs=0.2;for(const x of opts){if(!x.unit)continue;const u=g.units[x.unit];for(const n of g.advDest(u)){let sc;if(g.enemyIn(n,s)){sc=meleeOdds(g,s,g.at(u.hex,s).filter(q=>!q.broken),n)-WR(g,s).melee;}else sc=(hexValue(g,s,n,u)-hexValue(g,s,u.hex,u))*0.3;if(sc>bs){bs=sc;best=x.v;}}}
    return best||(has('end')?'end':opts[0].v);}
   case 'advDest':{const u=g.units[d.unit];if(plan.extra&&plan.extra.assault&&plan.extra.assault.members.includes(u.id)){return has(plan.extra.assault.target)?plan.extra.assault.target:'stay';}
-   let best='stay',bs=0.15;for(const x of opts){if(!x.hex)continue;if(!g.enemyIn(x.hex,s)&&g.figIn(x.hex,s)+g.fig(u)>g.STK)continue;let sc;if(g.enemyIn(x.hex,s))sc=meleeOdds(g,s,g.at(u.hex,s).filter(q=>!q.broken),x.hex)-WR(g,s).melee;else sc=(hexValue(g,s,x.hex,u)-hexValue(g,s,u.hex,u))*0.3;if(sc>bs){bs=sc;best=x.v;}}return best;}
+   let best='stay',bs=0.15;for(const x of opts){if(!x.hex)continue;if(!g.enemyIn(x.hex,s)&&g.figIn(x.hex,s)+g.fig(u)>g.AISTK)continue;let sc;if(g.enemyIn(x.hex,s))sc=meleeOdds(g,s,g.at(u.hex,s).filter(q=>!q.broken),x.hex)-WR(g,s).melee;else sc=(hexValue(g,s,x.hex,u)-hexValue(g,s,u.hex,u))*0.3;if(sc>bs){bs=sc;best=x.v;}}return best;}
   case 'opfire':{const h=d.hex;const movers=g.at(h,o);if(has('fire')){const ps=[];for(const id of g.P[s].opAct){const u=g.units[id];if(u&&u.loc==='map')for(const p of g.pieces(u,true))if(g.canHit(p,h))ps.push(p);}
     const b=bestAttack(g,s,ps,g.moveCtx&&g.moveCtx.ids);if(b&&b.score>0.35){g.aiFire=b;return 'fire';}}
    if(has('card')){const f=fireOptions(g,s).filter(x=>x.b.hex===h);const cnt=g.P[s].hand.filter(c=>CARDS[c].ord==='fire').length;if(f.length&&f[0].score>(cnt>1?0.45:0.7))return 'card';}
@@ -7565,7 +7565,7 @@ const AI=(function(){
   case 'prfHex':return pickHexBy(d,h=>{let v=0;for(const x of [h,...NB[h]]){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}const ob=g.B.h[h].obj?3:0;return v+ob;});
   case 'elan':return g.sc.posture[s]==='attack'&&rndP(0.5)?'yes':'no';
   case 'overstack':{let b=null,bv=1e9;for(const x of opts){const u=g.units[x.v];const Wp=WR(g,s);const v=VAL(g,u)-(u.broken?Wp.sacBr:0)+(g.isLeader(u)?Wp.sacLd:0);if(v<bv){bv=v;b=x.v;}}return b;}
-  case 'retreat':case 'flee':{const u=g.units[d.unit];{const Wp=WR(g,s);return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.STK?-30:0)+g.hexCover(h)*Wp.rtCov-enemyThreat(g,s,h)*Wp.rtThr+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length*Wp.rtLd);}}
+  case 'retreat':case 'flee':{const u=g.units[d.unit];{const Wp=WR(g,s);return pickHexBy(d,h=>(u&&g.figIn(h,s)+g.fig(u)>g.AISTK?-30:0)+g.hexCover(h)*Wp.rtCov-enemyThreat(g,s,h)*Wp.rtThr+g.at(h,s).filter(u=>CAT[u.k].kind==='leader').length*Wp.rtLd);}}
   case 'routWho':return has(o)?o:opts[0].v;
   case 'srHex':return pickHexBy(d,h=>{const area=[h,...NB[h]];let v=0;for(const x of area){v+=g.at(x,o).reduce((a,u)=>a+VAL(g,u),0);v-=g.at(x,s).length*4;}return v;});
   case 'artySmoke':return 'he';

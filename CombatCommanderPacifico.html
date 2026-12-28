@@ -5343,6 +5343,7 @@ class Board{
 // ===== Motor de reglas de Combat Commander: Europa =====
 'use strict';
 const CAT=DATA.cat, CARDS=DATA.cards;
+for(const k in CARDS){const c=CARDS[k];if(c.act===undefined&&c.actf)c.act=c.actf;}/* los datos traen la acción de ~70 cartas en «actf»: sin esto Emboscada, Puntería, Heridas leves, Sin cuartel, Bayonetas, Carga explosiva, Trinchera oculta y Cortina de humo no se podían jugar */
 {const TK={'F:FCM 36':{cov:3,ml:8,melee:3,vp:4},'F:Char B1bis':{cov:4,ml:9,melee:4,vp:6},'G:PzKw III':{cov:4,ml:9,melee:4,vp:5},'B:Bren Carrier':{cov:2,ml:6,melee:2,vp:2}};
  for(const k in TK)if(CAT[k]){const c=CAT[k];Object.assign(c,{tank:true},TK[k]);c.bml=c.ml+1;c.bfp=0;c.br=0;c.bmv=0;}}
 const ORDES={recon:'Reconocer',charge:'Carga',infiltrate:'Infiltrarse',assetr:'Petición de apoyo',assetd:'Apoyo denegado',revive1:'Reanimar (1)',revive2:'Reanimar (2)',revive3:'Reanimar (3)',revive4:'Reanimar (4)',revive5:'Reanimar (5)',none:'Sin orden',fire:'Fuego',move:'Mover',advance:'Avanzar',recover:'Recuperar',rout:'Retirada',confuse:'Confusión en el mando','artillery request':'Petición de artillería','artillery denied':'Artillería denegada',infil0:'Infiltración (0 PV)',infil1:'Infiltración (1 PV)',infil2:'Infiltración (2 PV)',infil3:'Infiltración (3 PV)',muster_crew:'Reunir (Dotación)',muster_section:'Reunir (Sección)',muster_troop:'Reunir (Tropa)',muster_band:'Reunir (Banda)'};
@@ -5751,9 +5752,9 @@ if(this.gl)for(const n in this.gl){const G=this.gl[n];if(!G.rev&&this.at(this.B.
   else{const f=this.hm[h].fort;if((f==='bunker'||f==='pillbox')&&this.hm[h].lastSole){losers=[OTHER[this.hm[h].lastSole]];}else losers=['A','L'];}
   this.hold=true;try{for(const s of losers)for(const u of this.at(h,s)){this.L(`${esName(u.k)} muere en la melé.`,'elim');yield* this.eliminate(u);}}finally{this.hold=false;}this.checkEnd();
   if(dag&&this.at(h,this.pS).length)for(let i=0;i<dag;i++){yield* this.drawCard(this.pS);this.L(`${SIDENAME[this.pS]} roba una carta por la Daga.`,'good');}
-  for(const s of ['A','L'])if(!losers.includes(s)&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
-   const ok=this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));
-   if(nq.length&&ok){const a=yield this.ask(s,'noq','Has ganado la melé: ¿jugar «Sin cuartel» para ganar 2 PV?',[{v:'yes',label:'Jugar Sin cuartel'},{v:'no',label:'No'}],{cards:nq});
+  for(const s of ['A','L'])if((this.pac||!losers.includes(s))&&this.at(h,s).length){const NC=this.sc.ssr.nqConceal&&this.sc.ssr.nqConceal[s];const nq=this.hasAct(s,'no q').concat(NC?this.hasAct(s,'conceal'):[]);
+   const ok=this.pac||this.P[s].nat==='S'||(this.P[s].nat==='G'&&(NC||this.P[OTHER[s]].nat==='S'||this.P[OTHER[s]].nat==='P'));/* A46 (Pacific): al concluir la melé, cualquier jugador con al menos una unidad superviviente */
+   if(nq.length&&ok){const a=yield this.ask(s,'noq',this.pac?'Al concluir la melé te queda al menos una unidad: ¿jugar «Sin cuartel» para ganar 2 PV?':'Has ganado la melé: ¿jugar «Sin cuartel» para ganar 2 PV?',[{v:'yes',label:'Jugar Sin cuartel'},{v:'no',label:'No'}],{cards:nq});
     if(a==='yes'){this.playCard(s,nq[0]);this.addVP(s,2,'sin cuartel');}}}
   yield* this.updateControlG();}
 }
@@ -6096,7 +6097,7 @@ Object.assign(Game.prototype,{
    for(;;){const dm=this.hasAct(o,'demo').concat(this.sc.ssr.bangalore===o?this.P[o].hand.filter(c=>CARDS[c].ord==='confuse'&&CARDS[c].act!=='demo'):[]),hu=this.P[o].posture==='defend'?this.hasAct(o,'hidden unit'):[];
     const opts=[{v:'no',label:'No'}];
     const tankAt=h=>this.at(h,OTHER[o]).filter(u=>CAT[u.k].tank);
-    const fh=ALLHEX.filter(h=>(this.hm[h].fort||tankAt(h).length)&&this.at(h,o).length);
+    const fh=ALLHEX.filter(h=>(this.hm[h].fort||(!this.pac&&tankAt(h).length))&&this.at(h,o).length);/* A38: solo fortificaciones */
     if(dm.length)for(const h of fh)opts.push({v:'demo:'+h,label:`Demoliciones: eliminar ${this.hm[h].fort?FORTES[this.hm[h].fort].toLowerCase():'tanque'} en ${h}`,hex:h});
     if(hu.length)opts.push({v:'hu',label:'Unidad oculta'});
     if(opts.length===1)break;
@@ -6374,8 +6375,19 @@ Object.assign(Game.prototype,{
  canStep(u){if(u.loc!=='map')return false;if(CAT[u.k].tank&&(u.sup||u.broken))return false;if(u.wpn&&this.wpns[u.wpn].sherman)return false;const mv=this.st(u).mv;if(this.canExit(u)&&mv>=1)return true;return NB[u.hex].some(n=>this.moveCost([u],u.hex,n)<=mv+(this.B.h[n].road?1:0));},
  exitVal(u){const s=u.side;if(!u.hex)return undefined;const fe=(this.sc.edge&&this.sc.edge[s])||(s==='A'?'T':'B');const ex=this.B.exits[fe==='T'?'bottom':'top'];return ex?ex[u.hex]:undefined;},
  canExit(u){const s=u.side;if(this.pac)return this.exitVal(u)!==undefined;return this.onEdge(u.hex,OTHER[s])||!!(this.sc.ssr.exitHex&&this.sc.ssr.exitHex[s]&&this.sc.ssr.exitHex[s].includes(u.hex));},
+ /* A47 Cortina de humo: al comienzo de una orden de Mover o Avanzar con al menos un pelotón activado */
+ *smokeScreen(s,acts){if(!this.pac)return;const sq0=acts.filter(u=>u.loc==='map'&&CAT[u.k].kind==='squad'&&!CAT[u.k].tank);if(!sq0.length)return;
+  for(;;){const cs=this.hasAct(s,'smoke screen');if(!cs.length||!this.smokePool.length)return;
+   const a=yield this.ask(s,'smokeScreen',`Cortina de humo (A47): ${sq0.length} pelotón(es) activado(s). ¿Juegas «Cortina de humo» antes de mover?`,[{v:'no',label:'No'},{v:'yes',label:'Jugar Cortina de humo'}],{cards:cs});if(a!=='yes')return;
+   this.playCard(s,cs[0]);this.L(`${SIDENAME[s]} juega Cortina de humo.`,'act');let left=sq0.filter(u=>u.loc==='map'),n=0;
+   while(left.length&&this.smokePool.length){const sel=left.length===1?left[0].id:yield this.ask(s,'smokeSquad','Cortina de humo: elige el pelotón activado junto al que pones humo.',left.map(u=>({v:u.id,label:`${this.uname(u)} (${u.hex})`,unit:u.id,hex:u.hex})));const u=this.units[sel];
+    const hs=[u.hex,...NB[u.hex]].filter(h=>ALLHEX.includes(h)&&!this.isWater(h)&&!this.hm[h].blaze);if(!hs.length){left=left.filter(x=>x!==u);continue;}
+    const h=hs.length===1?hs[0]:yield this.ask(s,'smokeHex','Cortina de humo: elige el hexágono (el del pelotón o uno adyacente).',hs.map(x=>({v:x,label:x,hex:x})));
+    this.putSmoke(h);n++;left=left.filter(x=>x!==u);
+    if(left.length&&this.smokePool.length){const more=yield this.ask(s,'smokeMore',`Has puesto ${n} marcador(es) de humo. ¿Sigues sacando humo (${left.length} pelotón(es) restantes)?`,[{v:'yes',label:'Seguir'},{v:'no',label:'Terminar'}]);if(more!=='yes')break;}}}},
  *orderMove(s,preset){
   const acts=preset||(yield* this.activate(s,'move',u=>this.canStep(u),'Orden de Mover: elige la unidad (o el líder) que activas.'));
+  yield* this.smokeScreen(s,acts);
   const ctx={side:s,ids:new Set(acts.map(u=>u.id)),done:new Set(),noOp:false};this.moveCtx=ctx;const OP=this.P[OTHER[s]];OP.opUsed=OP.opUsed||new Set();for(const id of OP.opAct)OP.opUsed.add(id);OP.opAct=new Set();
   if(this.sc.ssr.elan===s&&this.init===s){const a=yield this.ask(s,'elan','ÉLAN: ¿cedes el control de la Iniciativa para dar +1 de movimiento a todas las unidades activadas?',[{v:'yes',label:'Ceder la Iniciativa (+1 PM)'},{v:'no',label:'No'}]);if(a==='yes'){this.init=OTHER[s];ctx.mvBonus=1;this.L(`${SIDENAME[s]} cede la Iniciativa (Élan): +1 de movimiento a las unidades activadas.`,'good');}}
   try{
@@ -6501,6 +6513,7 @@ Object.assign(Game.prototype,{
  advDest(u){if(u.loc!=='map')return [];if(this.pac&&u.cave&&this.hm[u.hex].fort==='cave'&&!CAT[u.k].tank)return NB[u.hex].filter(n=>!this.impass(n)).concat(this.caveHexes().filter(n=>n!==u.hex&&!NB[u.hex].includes(n)&&!this.impass(n)));if(CAT[u.k].tank)return this.canStep(u)?[u.hex]:[];if(u.wpn&&this.wpns[u.wpn].sherman)return [];const s=u.side;return NB[u.hex].filter(n=>!this.impass(n)&&!(this.noMeleeAdv&&this.enemyIn(n,s))&&!(this.B.edge(u.hex,n)==='Cliff'&&u.wpn)&&!((this.B.h[n].bridge==='major'||this.B.h[u.hex].bridge==='major')&&this.B.link(u.hex,n)!=='road')).concat(this.sewerDest(u));},
  *orderAdvance(s){
   const acts=yield* this.activate(s,'advance',u=>this.advDest(u).length>0,'Orden de Avanzar: elige la unidad (o el líder) que activas.');
+  yield* this.smokeScreen(s,acts);
   const ctx={side:s,ids:new Set(acts.map(u=>u.id)),noHidden:false};let movedAny=false;
   const done=new Set();
   for(;;){const left=acts.filter(u=>u.loc==='map'&&!done.has(u.id));if(!left.length)break;

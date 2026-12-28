@@ -150,3 +150,7 @@ Fallos reales corregidos en CombatCommanderPacifico.html:
 - Sin cuartel A46 en Pacific: ahora para cualquier bando con superviviente.
 - Demoliciones A38: ya no ofrece destruir tanques en Pacific.
 Límites (dentro del oráculo, `skipped_unverified`): falta la carta U-69 (granadas de mano) en los datos y el módulo VASSAL de Pacific no está disponible para recuperarla (mazo EE.UU. con 71 cartas); Demoliciones vs. tanque no ejecutada; Unidad oculta A43.6, Puntería, Emboscada y Fuego sostenido (efectos), cuevas F102, Scout/Sogeki Hei, T94 caminos y Banzai/Invader quedan para nº19.
+
+## Oráculo nº19 (Pacific: opciones de acciones de fuego) — audit19/oracle19.js, mutate19.py (6/6 mutantes)
+Comprueba, para cada carta de acción de fuego (Puntería A45, Fuego sostenido A48, Granadas A42, Fuego cruzado A37, Bore Sighting A35, Enfilada A39) y cada combinación de pieza/postura/objetivo, que la opción se ofrece exactamente cuando el texto lo permite y con el bonus correcto (+2; Enfilada = piezas−1). 0 violaciones en 31 escenarios.
+Límites (en el oráculo): Fuego cruzado solo comprobado sin movimiento en curso; escenarios sin armas no-MG/mortero se saltan esa comparación; efectos tras la tirada (Fuego sostenido rompe arma con dobles), Unidad oculta A43.6, Emboscada, cuevas F102, Scout/Sogeki Hei, T94 y Banzai/Invader quedan para nº20.

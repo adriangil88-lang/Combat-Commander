@@ -95,3 +95,9 @@ Resultado: ≈700 partidas, 109 escenarios, ≈700 comprobaciones de armas rotas
 Falso positivo del oráculo: cañón fijo del escenario 46 (no puede eliminarse, queda reparado).
 Mutación: 8/8 detectadas.
 Límites en el propio oráculo: unicidad de líder en la tabla (regla no escrita en el texto), Radio excluida por noche/Radio ya en juego, grupo de Fuego de asalto no válido (carta gastada). Los datos de rangos Fix/Elim y la tabla de apoyo provienen de los contadores (no hay texto fuente): se verifica la mecánica, no los valores.
+
+## Oráculo nº10 (audit10/oracle10.js + mutate10.py) — Ordnance
+Cubre O20.2.3 / 11.5: alcance de la Tirada de Puntería, producto de dados, impacto = producto − Estorbo (LDV independiente, capturada antes de la tirada) > alcance (36 siempre impacta, 1 siempre falla), resultado real del motor (hook `ordres`), mínimo/máximo de alcance del arma, arma/unidad no rota ni suprimida, PF base = PF del arma + ventaja de altura (sin Mando ni Estorbo), PF final = base + acciones, Ordnance sola (nunca en Grupo de Fuego) y nunca en Fuego de Oportunidad.
+Resultado: 436 partidas, 0 violaciones del motor; 6/6 mutantes detectados. Falsos positivos corregidos: la ventaja de altura ±1 sí modifica el PF de Ordnance.
+Límites dentro del oráculo (`skipped_unverified`): LDV del observador (explorador / observador de mortero, regla de escenario) y PF en escenarios nocturnos.
+Hooks añadidos (sin cambio de comportamiento): `ordpre`, `target.hit`, `ordres`.

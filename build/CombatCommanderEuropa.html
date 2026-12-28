@@ -2289,10 +2289,12 @@ Object.assign(Game.prototype,{
   const desc=ps.map(p=>p.w?esName(this.wpns[p.w].k):esName(this.units[p.u].k)).join(' + ');
   this.L(`${SIDENAME[s]} dispara ${desc} contra ${T}.`,'fire');
   if(g.ord){const t=g.sts[0];const rng=hexDist(t.hex,T);const l=this.spotLos(ps[0],T);
+   if(this.audit)this.audit('ordpre',{s,piece:ps[0],T,rng,hind:l.hind||0,lok:!!l.ok,w:ps[0].w||null});
    const r=yield* this.roll(s,'puntería (dados multiplicados)',{noTrig:false,bad:(h,r)=>{const hit=r.prod-(l.hind||0)>rng;return h===s?!hit:hit;}});
-   if(this.audit)this.audit('target',{kind:'ord',s,w:r.w,c:r.c,prod:r.prod,hind:l.hind||0,rng,piece:ps[0],T});
+   if(this.audit)this.audit('target',{kind:'ord',s,w:r.w,c:r.c,prod:r.prod,hind:l.hind||0,rng,piece:ps[0],T,hit:r.prod-(l.hind||0)>rng});
    const val=r.prod-(l.hind||0);this.L(`Puntería: ${r.w}×${r.c}=${r.prod}${l.hind?' −'+l.hind+' estorbo':''} contra alcance ${rng}: ${val>rng?'¡IMPACTO!':'fallo'}.`,val>rng?'good':'minor');
-   if(val<=rng)return;
+   if(val<=rng){if(this.audit)this.audit('ordres',{hit:false});return;}
+   if(this.audit)this.audit('ordres',{hit:true});
    if(ctx.smoke){this.putSmoke(T);return;}
    ps=this.refreshPieces(ps);if(!ps.length)return;g=this.groupFP(ps,targets);}
   else if(ctx.smoke)return;

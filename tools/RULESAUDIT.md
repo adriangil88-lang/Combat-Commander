@@ -113,3 +113,7 @@ Cubre: figuras por tipo (15.2.1), tamaños de mano por postura (17), Japón sin 
 **Fallos reales corregidos en el motor Pacific:** cuesta arriba contaba el +1 de Europa además de +1 por nivel (coste 3 en vez de 2); Banzai enviaba las bajas a la pista de bajas; apilamiento de Europa (eliminación forzosa por bando) en vez del de CC:P. La IA usa ahora `AISTK` (7) como límite blando.
 Resultado: 62 partidas (31 escenarios × 2), 0 violaciones tras los arreglos; 11/11 mutantes detectados.
 Límites dentro del oráculo: PAC-STACK-COVER en hexes con fortificación/cueva/carro/regla de escenario; PAC-DEFVP cuando la partida termina durante el avance; los mapas Pacific no contienen carreteras/senderos (T94 ½ PM sin verificar). Pendiente (nº13): Asset Request/Denied, Infiltrar, Reconocer, Avistamientos, aviones, bengalas, noche, cuevas, Enfilade, Defense Rolls ×2.
+
+## Oráculo nº13 (audit13/oracle13.js, mutate13.py) — Pacific: Tirada de Defensa (O27.3.4)
+Cubre: DT ≤ mitad del ataque → eliminada; DT < AT → rota; DT = AT → suprimida (rota si está activada para Mover); DT > AT → sin efecto. Barrido completo (62 partidas, ≈4 500 tiradas) + tests forzados con dado fijo (mitad exacta, justo por debajo del doble, empate, un punto por debajo). 0 violaciones del motor; 4/4 mutantes detectados. Falsos positivos: francotirador durante la tirada (se excluye de la ventana).
+Límite dentro del oráculo: defensa con Barrera rodante (E52) y reglas de escenario no se verifican; el empate con unidad activada para Mover solo se acepta como rota o suprimida en partidas normales.

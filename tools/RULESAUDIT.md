@@ -154,3 +154,173 @@ Límites (dentro del oráculo, `skipped_unverified`): falta la carta U-69 (grana
 ## Oráculo nº19 (Pacific: opciones de acciones de fuego) — audit19/oracle19.js, mutate19.py (6/6 mutantes)
 Comprueba, para cada carta de acción de fuego (Puntería A45, Fuego sostenido A48, Granadas A42, Fuego cruzado A37, Bore Sighting A35, Enfilada A39) y cada combinación de pieza/postura/objetivo, que la opción se ofrece exactamente cuando el texto lo permite y con el bonus correcto (+2; Enfilada = piezas−1). 0 violaciones en 31 escenarios.
 Límites (en el oráculo): Fuego cruzado solo comprobado sin movimiento en curso; escenarios sin armas no-MG/mortero se saltan esa comparación; efectos tras la tirada (Fuego sostenido rompe arma con dobles), Unidad oculta A43.6, Emboscada, cuevas F102, Scout/Sogeki Hei, T94 y Banzai/Invader quedan para nº20.
+
+## Oráculo nº20 (Pacific: Emboscada A33) — audit20/oracle20.js, mutate20.py (3/3 mutantes)
+Melé forzada con 0/1/2 Emboscadas: solo se ofrece con carta, cada una daña una unidad del rival elegida por el rival. 0 violaciones en 31 partidas.
+
+## Oráculo nº21 (Pacific: Fuego sostenido A48 y Unidad oculta A43.6) — audit21/oracle21.js, mutate21.py (7/7 mutantes)
+- Fuego sostenido: +2 PF por carta; con dobles se avería un MG/mortero por carta jugada (acumulable: se avería y luego se elimina); sin dobles, nada. Verificado con dobles forzados.
+- Unidad oculta: **fallo real corregido** — la tabla de apoyo podía dar un marcador de Avistamiento (Japón) en lugar de una unidad; A43.6b exige elegir una unidad de la columna, ahora `supportOpts` excluye Avistamiento en modo 'hidden'. Colocación (A43.6c): dentro del área de despliegue original, sin unidades de ningún bando y Cobertura ≥1.
+- Revisados por lectura sin cambios: Minas y Alambrada ocultas A43.2/A43.7 (solo Defensor, hex sin agua ni fortificación, ataque de minas solo a las unidades que entran, las ya presentes inmunes).
+Límites (en el oráculo): mortero en Fuego sostenido sin ejecución (tirada de puntería previa); minas/alambre ocultos sin prueba ejecutada; tabla de apoyo leída de los datos del motor; cuevas F102, Scout/Sogeki Hei, T94 caminos y Banzai/Invader → nº22.
+
+## Oráculo nº22 (Pacific: cuevas F102.1.1, Sogeki Hei 3.3.4, Scout 3.3.3/O27.1.3/O27.2.5) — audit22/oracle22.js, mutate22.py (13 mutantes)
+Fallos reales corregidos en CombatCommanderPacifico.html:
+- **Sogeki Hei** (3.3.4): ahora es Ordnance (tirada de puntería, sin Op Fire), su tirada de ataque MULTIPLICA los dados y afecta a UNA sola unidad del hex (la elige Japón; una dañada solo si no hay ninguna sin dañar).
+- **Scout / Sogeki Hei independientes** (3.3.3a/3.3.4a): ya no activan a otras unidades de su hex como un líder normal.
+- **Scout y morteros** (O27.1.3/O27.2.5): activable solo si activa 1+ morteros sin dañar ni suprimir, fuera de melé, y ve un enemigo al alcance de uno; el LOS del mortero puede trazarse desde el Scout activado (rango real desde el mortero).
+- **Cuevas** (F102.1.1): al colocarse una unidad japonesa en un hex con cueva (Infiltración-revelar, Unidad oculta, Sigilo) ahora se pregunta dentro/fuera.
+Límites (en el oráculo): `caveDown` (cuesta abajo) aproxima el hexside del LOS por el vecino más cercano; cuevas en cresta usan el proxy de cresta; selección de LOS del Scout automática (la mejor para el dueño) sin pregunta; T94 caminos, Banzai/Invader, minas/alambre ocultos ejecutados y Fuego sostenido con mortero → nº23.
+
+## Oráculo nº23 (Pacific: posturas 17, PV del Defensor 13.1.2c, descarte 12.3, Minas/Alambrada ocultas A43.2/A43.7 ejecutadas) — audit23/oracle23.js, mutate23.py (6 mutantes)
+Sin fallos nuevos del motor: tamaño de mano por postura (Atacante 6, Banzai 3, Defensor 4, Invasor 7, Recon 5), límite de descarte (EE.UU. 5, Commonwealth 4, Japón 3, noche 2), +1 PV solo al Defensor en cada avance del tiempo, y Minas/Alambrada ocultas (solo Defensor, hex sin agua ni fortificación; el ataque de minas solo a las unidades que entran, las ya presentes inmunes; la alambrada detiene el movimiento). Revisado por lectura: Tennōheika banzai E78 (obligatorio si el VP está en el lado aliado) y regreso al marcador de tiempo de unidades Banzai (17.2c).
+Límites (dentro del oráculo): **T94 caminos — el mapa Pacific no trae datos de caminos** (ningún hex ni enlace), la regla (coste 1, ½ sin LOS enemiga) no puede ejecutarse sin ellos; tanques Banzai (17.2c) no van al marcador de tiempo (se interpreta que los tanques nunca van a la pista de bajas); Fuego sostenido con mortero y cobertura de cueva 4/8 sin ejecución forzada; la carta U-69 sigue faltando.
+
+## Oráculo nº24 (Pacific: cuevas F102.2.2/F102.2.3 inmunidad y cobertura) — audit24/oracle24.js, mutate24.py (2 mutantes efectivos; 2 equivalentes descartados)
+**Fallo real corregido**: los morteros ignoraban la inmunidad de la cueva — el motor eximía de ella a todo ataque con `art` (incluidos los morteros, que sí tienen posición). Ahora los ocupantes de una cueva son inmunes a todo fuego (también morteros) desde cuesta arriba; solo la artillería sin posición (ffe) no tiene cuesta. Cobertura de cueva: 4, u 8 contra mortero/artillería/aviones, no acumulable con otra Cobertura del hex; verificado por ejecución.
+Límites (dentro del oráculo): `caveDown` es una aproximación geométrica (vecino más cercano al hex origen); aviones usan «sin posición» (cobertura 8 siempre); túneles F102.3 (Advance a otra cueva) y Fuego sostenido con mortero sin ejecución forzada; T94 caminos (sin datos en el mapa) y carta U-69 (falta en los datos) siguen abiertos.
+
+## Oráculo nº25 (Pacific: túneles de cueva F102.3) — audit25/oracle25.js, mutate25.py (2 mutantes efectivos)
+**Fallo real corregido**: la unidad japonesa dentro de una cueva obtenía como destinos de Advance todos los hexes adyacentes SIN las restricciones normales (acantilado con arma, puente mayor sin carretera, avance a melé prohibido por SSR). Ahora aplica las mismas restricciones y añade, como túnel, cualquier otra cueva del mapa (solo Advance, nunca Move; solo desde dentro).
+Límites (dentro del oráculo): los mapas Pacific no contienen aristas «Cliff», así que la restricción de acantilado con arma no puede ejercitarse; Fuego sostenido con mortero sin ejecución forzada; aviones vs cueva (sin posición); T94 caminos y U-69 siguen abiertos.
+
+## Oráculo nº26 (Pacífico: eventos E49–E80)
+- Pruebas forzadas vía `runEvent`: Scrounge E71, Walking Wounded E79, Stealth E75, Spider Hole E74, Hero E61, Battlelust E52 (a favor/empate/en contra), Field of Battle E58, Interdiction E62.
+- **Correcciones del motor:** Scrounge devuelve el arma AVERIADA; Walking Wounded, Spider Hole y Stealth solo excluyen hexes impasables (literal); Héroe colocable de forma opcional («puede»).
+- 6 mutantes, todos detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites en el oráculo (`skipped_unverified`): Interdiction con un solo candidato; Walking Wounded cuando no se pudo eliminar la unidad. Pendientes: E53 Blaze, E56 Deploy, E67, E69, E72, E73, E76, E80.
+
+## Oráculo nº27 (Pacífico: eventos E72 Shell Shock, E73 Shellholes, E80 White Phosphorus)
+- Forzados vía `runEvent`: Neurosis (se daña exactamente una de las unidades más cercanas, de cualquier bando), Shellholes (foxholes solo si no hay agua, llamas ni fortificación), Fósforo blanco (hexes junto a pelotón propio sin dañar, sin agua/llamas; cada bando daña una unidad en el hex).
+- Sin cambios de motor (el código ya cumplía las reglas). 3 mutantes detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites dentro del oráculo (`skipped_unverified`): Shellholes sin hex con fortificación / sin agua en el escenario. Pendientes: E53 Blaze, E56 Deploy, E67, E69, E76, y Fuego sostenido con mortero.
+
+## Oráculo nº28 (Pacífico: E56 Desdoblar / Deploy)
+- Forzados: Desdoblar con combinaciones de marcadores (nada, supresión, veterano, arma, supresión+veterano, los tres), con y sin reparto.
+- **Corrección del motor:** los marcadores de supresión/veterano/arma van a UNA sola de las dos dotaciones (4.2.1, veterano, 5); con varios marcadores el dueño elige si los reparte (nueva pregunta `deployMk`). Antes todos iban a la misma dotación sin elección. `deploySquad` ahora es generador.
+- 4 mutantes detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límite en el oráculo: 8 escenarios sin pelotón elegible (`skipped_unverified`). Revisados sin cambio: E53 Blaze (inactivo primero, huida a hex adyacente sin llamas, eliminación si no hay), E67/E76 objetivos. Pendientes: Fuego sostenido con mortero, aviones vs cueva, E69.
+
+## Oráculo nº29 (Pacífico: E53 Blaze y E68 Prisioneros de guerra)
+- Forzados: Blaze (en agua / sobre otro blaze / hex libre con unidades de ambos bandos, fortificación y huida a hex adyacente sin blaze / sin salida → eliminación) y POW (unidad dañada adyacente o en el mismo hex que un enemigo; lejos y sin dañar → nada).
+- Sin cambios de motor. 4 mutantes detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites en el oráculo: Blaze sin hex de agua en el escenario; caso «sin salida» no ejercitable cuando hay agua adyacente (agua no es impasable). El texto del reglamento no tiene E69 (numeración salta de E68 a E70). Pendientes: Fuego sostenido con mortero, aviones vs cueva.
+
+## Oráculo nº30 (Pacífico: Fuego sostenido con mortero A48 y Ametrallamiento O24.5)
+- Fuego sostenido con mortero forzado (dobles/sin dobles, 1 y 2 cartas): +2 PF y avería acumulable, sin violaciones.
+- **Corrección del motor:** el Ametrallamiento era un Impacto de Artillería; la regla O24.5b manda un Ataque de fuego [O27.3] de 9 PF (menos Obstáculos) contra cada hex de la línea con LDV, con tirada propia por hex y defensa normal (sin Cobertura/bonus de artillería). Además los ocupantes de una cueva son inmunes (el caza cuenta como colina de nivel 5: siempre cuesta arriba, F102.2.2).
+- 2 de 3 mutantes detectados (Ametrallamiento como artillería; sin LDV). Mutante «cueva no inmune» equivalente en los casos probados (la geometría ya lo daba): límite registrado.
+- 31 partidas (2 shards) sin violaciones; ruletests 204/204. Una alarma intermitente de cueva se debió a comparar `undefined` con `false` en el oráculo; corregido y 6 repeticiones limpias.
+- Límite: Bombardeo contra cueva se trata como artillería (Cobertura 8, sin posición).
+
+## Oráculo nº31 (Pacífico: movimiento nocturno 18.2)
+- Compara, sobre los 11 escenarios y todos los pares de hexes adyacentes, el coste de movimiento de noche frente al de día: +1 solo en Tipos de terreno (por encima de la línea de puntos); Terreno abierto no es un tipo (T81.1: «open ground hex» = ninguno de los tipos), y caminos, sendas y colinas son rasgos que no se ven afectados.
+- **Corrección del motor:** la noche sumaba +1 también al entrar en hexes de Colina, Camino o por enlace de camino/senda; ahora no.
+- 3 mutantes: 2 detectados; «camino/enlace +1» no detectable porque los mapas del Pacífico no tienen datos de caminos/sendas (0 enlaces): límite dentro del oráculo, igual que T94.
+- Límite en el oráculo: costes fijados por reglas de escenario (partisanos, cerco, mv1) se saltan (`skipped_unverified`). ruletests 204/204; 31 partidas sin violaciones.
+
+## Oráculo nº32 (Pacífico: Comunicación establecida O24.1)
+- Forzado para cada bando y cada resultado 2–12 de la Tabla de radio: opciones del año, coste en PV pagado al rival (O24.1c), radio colocada en la Caja de artillería, marcador de Artillería denegada (O24.1d).
+- **Corrección del motor:** con varias opciones válidas en la columna el motor elegía al azar; la regla dice que el jugador SELECCIONA (O24.1b). Ahora se pregunta (`radioPick`; la IA elige la de mayor calibre menos coste).
+- 3 mutantes detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites dentro del oráculo: la Tabla de radio (contenido de la contraportada del Playbook, no está en el reglamento) se lee de los mismos datos del motor; resultados sin carta para forzarlos y bandos con radio/denegada/noche se saltan; ninguna columna del Pacífico tiene hoy más de una opción, así que la elección del jugador no se ejerce con datos reales. Iluminación O24.7 (bengalas, visibilidad, deriva) ya estaban cubiertas en nº16/nº17.
+
+## Oráculo nº33 (Pacífico: atributos de unidad 3.3.1.2, 4.1.2, 4.2.2)
+- Recalcula PF, alcance, movimiento y moral de cada escuadra/equipo/líder/héroe en el mapa para las 8 combinaciones roto×suprimido×veterano a partir de los datos impresos del contador: veterano +1 / suprimido −1 en los cuatro valores, mando de líderes sin romper del mismo hex (solo escuadras y equipos), modificador de movimiento del arma.
+- Sin cambios de motor. 3 mutantes detectados; 31 partidas (2 shards) sin violaciones.
+- Límites: los valores impresos de los contadores se leen de los datos del motor (sin PDF de contadores); alambrada (−1) y bonus de mando a armas no ordnance no se ejercitan aquí (ver nº5/ATK5); tanques y aviones excluidos.
+
+## Oráculo nº34 (Pacífico: Avanzar O22.1/O22.3, salida del mapa 14.2, Héroe 3.3.2a)
+- Avanzar: destinos = hexes adyacentes no impasables (con las restricciones documentadas: melé prohibida por escenario, acantilado con arma, puente mayor sin camino). Salida: solo desde un punto de salida del borde enemigo; PV = valor del punto (+1 con objetivo Y), la unidad vuelve a la pista de tiempo sin roto/suprimido/veterano en una casilla posterior; Héroe: sin PV y a la mezcla (3.3.2a); eliminación de Héroe: sin PV al rival y a la mezcla.
+- **Corrección del motor:** un Héroe que salía del mapa ganaba los PV del punto de salida y se iba a la pista de tiempo; ahora no da PV y vuelve a la mezcla de fichas.
+- 3 mutantes detectados (veterano, chit Y, hex impasable); 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites en el oráculo: mapas sin puntos de salida (2 escenarios) y reglas de salida de escenario (heroPool, exitVPCols, etc.) no se ejercitan; transferencia de arma al Avanzar (O22.2) no verificada aquí.
+
+## Oráculo nº35 (Pacífico: transferencia de arma al Avanzar 5.3 / O22.2)
+- **Corrección del motor (mecánica nueva):** en Pacific la transferencia de armas se hace al Avanzar (antes o después de avanzar, a otra unidad amiga del mismo hex sin arma, que no necesita estar activada; un líder no puede recibir un arma con modificador de movimiento negativo, 3.3.5), no al Mover. El motor la ofrecía durante Mover (regla de Europa) y no al Avanzar; ahora se ofrece en `orderAdvance` (`advXfer`, la IA solo transfiere si el portador está roto/suprimido) y se retiró de Mover en Pacific.
+- Forzados: no se ofrece en Mover; sí en Avanzar con receptor válido y se ejecuta; opciones solo con receptores válidos.
+- 3 mutantes detectados; 31 partidas (2 shards) sin violaciones; ruletests 204/204.
+- Límites en el oráculo: el cableado de la orden completa solo se ejercita cuando la activación elige la unidad con el arma (1 de 11 escenarios por semilla); eliminación voluntaria de armas en cualquier momento (5.3) no verificada aquí.
+
+## Oráculo nº36 (Pacífico: Mando confuso O26 y órdenes de carta)
+- Las 24 cartas sin orden (Mando confuso) no pueden jugarse como orden (`orderLegal` ≠ true) para los dos bandos; todas las órdenes de carta pertenecen al conjunto del reglamento. La eliminación voluntaria de armas (5.3) ya está en el motor (`dropW`). Pasar/descarte con límite: cubierto en nº23.
+- Sin cambios de motor; 0 violaciones en las 11 escenarios.
+- **Estado final de límites (todos dentro de los oráculos, `skipped_unverified`):** carta U-69 (granadas de mano) ausente en el mazo de EE. UU. — requiere el módulo VASSAL del Pacífico; Tabla de radio y vulnerabilidades de fortificaciones tomadas de los datos del motor (contraportada del Playbook, no en el reglamento); T94 caminos/sendas (los mapas no traen datos); Bombardeo contra cueva tratado como artillería; `caveDown` geométrico; Fuego sostenido, Interdicción con un solo candidato y otros casos dependientes de la configuración del escenario.
+
+## Oráculo nº37 — Pacific: datos del mod de Tabletop Simulator de Steam (audit37/oracle37.js)
+Fuente nueva: mods de Steam Workshop «Combat Commander Pacific – Larger Table!» (2182739080) y «Combat Commander complete, by Q» (3180875539): hoja Charts, Track Display del Pacífico (tabla de vulnerabilidad de fortificaciones, cueva, fortificaciones), mazos US/Marine, Japonés y Commonwealth, Manifiesto de órdenes y acciones.
+Verificado: manifiesto de órdenes y acciones por nación (72 cartas cada mazo), carta U-69, carta U-10, Tabla de vulnerabilidad (11/10/9/8/7), coberturas de fortificaciones (3/4/5/6; +1 contra aviones, morteros y artillería) y cueva (4 / 8), tamaño de mano por Postura, límite de descarte, Terrain Chart (movimiento y cobertura).
+Fallos reales corregidos: (1) faltaba la carta **U-69** (Reanimar 4 / Granadas de mano / Fósforo blanco, O2, dados 6-5); (2) la carta **U-10** no tenía orden Fuego (mazo US: Fuego 19 → 20, Mando confuso 13 → 12); (3) las fortificaciones solo daban +1 de Cobertura contra artillería; el Track Display y F101/F103/F105/F106 lo dan también contra **morteros y aviones**; (4) el fuego aéreo no pasaba el indicador `air` a `hexCover`, de modo que las cuevas no daban Cobertura 8 contra aviones.
+Mutación: 6/6 detectados. Pruebas: 204/204.
+Límites (dentro del oráculo, `skipped_unverified`): Tabla de radio (solo en la contraportada del Playbook, no en el mod); T94 caminos (el mapa no trae datos); mazos J y CW comprobados por recuentos del manifiesto, no carta a carta (OCR de números no fiable); mazo US comparado carta a carta con 66 de 72 números resueltos.
+Cerrados por esta fuente: U-69, vulnerabilidades de fortificaciones, Bombardeo contra cueva (artillería → Cobertura 8, confirmado por el Track Display).
+
+### nº38 (intento) — sendas T94/T98 desde las imágenes del módulo
+- Mapas del módulo VASSAL Pac_15: `terrainMaps` solo trae tipo de hex (Road = 28 hexes); las sendas solo están dibujadas en los PNG. Roads ya están como terreno.
+- Se midió la rejilla (idéntica en A–L) y se escribió `audit38/{trails,detect,dash}.py` (máscara por color + forma de guion + cadenas).
+- Resultado: limpio en A, B, C, F, J; en D, E, G, H, I, K, L (suelo marrón, flores, orillas, arroyos) da falsos positivos masivos. Por exactitud NO se cablea en el motor; queda como `skip('T94-caminos')` dentro del oráculo nº37.
+- Tabla de radio (O24.1): sigue sin aparecer en TTS ni VASSAL (solo contraportada del Playbook).
+- Tabla de radio (búsqueda profunda, 29-dic): sin fuente pública. Motor: `const RADIO` marcado «PROVISIONAL hasta disponer del Playbook». Steam Workshop (1969643364): «Playbook is not available by other means». Playbook FR en gmtgames.com bloqueado (robots), no se evita. Contraste débil: AAR de Grassy Knoll (1945) muestra radio 150mm japonesa por Asset Request (coherente con J-3). Registrado en `skip('RADIO-TABLE')`.
+
+### Oráculo nº38 (Pacific) — OB inicial de los escenarios A–L contra los .vsav del módulo VASSAL
+- Fuente independiente: 12 partidas guardadas del módulo (`savedGame` descifrado: `audit38/vsav.py`). Compara unidades, armas y líderes por escenario y por bando (Stage Map: x≤500 = Japón; resto = Aliados), con 374 comprobaciones.
+- Fallos reales del motor corregidos: escenario I, mortero ligero japonés 3→1 (módulo: 1 japonés + 2 US); escenario E, faltaban el Weapon Team y el Battalion Gun japoneses.
+- Mutación 5/5 (`audit38/mutate38.py`). ruletests 204/204.
+- Límites dentro del oráculo (`skip`): fortificaciones/alambre ya colocados en el mapa (C alambre×18; E foxholes×10, alambre×10, bunker; I foxholes×5 → falta convertir coordenadas a hex); marcadores SSR (Heavy Winds D, Night Marker I, Spotting Round Pre-Registered ×5 I); refuerzos del Time Track de C (el módulo los pone en casilla de tiempo, el motor en OB inicial); VP/borde/despliegue/SSR (prov:true) y posiciones en hex.
+- nº38 (ampliación): coordenadas de la partida VASSAL → hex usando las piezas-etiqueta de hex del propio guardado (150 por escenario). Arreglos: C alambre fijo ×18 (`fixedForts`), E bunker fijo en L5, I foxholes ×5 para el aliado; C: refuerzos en el Time Track (aliados casilla 9, japoneses casilla 10; calibración x=756+125·t verificada con A y J) en vez de OB inicial. Mutación 8/8; barrido C,E,I 9 partidas, 0 violaciones; ruletests 204/204.
+- Limites que quedan en el oráculo: E apila foxholes+alambre en los mismos 10 hexes (la regla 15.1.3 solo admite una fortificación por hex), marcadores SSR (Heavy Winds D, Night Marker I, Spotting Round I) y ficha de escenario provisional: todo del Playbook.
+- nº38 (cierre): se comprueban también las casillas del Time Track de todos los escenarios (x=756+125·t). Fallo real: escenario A, las 2 Thompson aliadas llegan en las casillas 3 y 4 (estaban en el OB inicial). 394 comprobaciones, 0 violaciones; mutación 8/8; barrido A (4 partidas) y C,E,I (9) sin violaciones; ruletests 204/204; SW v53.
+
+### Oráculo nº39 (Pacific) — terreno de los 1799 hexes de los mapas A–L, 3 fuentes
+- `audit39/terr39.py`: motor vs `terrainMaps` del módulo VASSAL (tipo por hex, conversión de índices verificada) vs imagen real del mapa. 0 diferencias de tipo en 1799 hexes; todos los hexes Jungle contienen jungla en la imagen. Mutación 4/4 (`audit39/mutate39.py`).
+- Límites en el propio oráculo (`SKIP`): jerarquía de la Terrain Chart (el tipo no es el del punto central sino el más alto de la carta presente en el hex: el color central no sirve), lados con senda/arroyo, niveles de colina.
+
+## Oráculo nº40 (Pacific) — Charts tile (Fire Attack / Stacking / Unit VP)
+Fuente única: texto de la Charts tile del mod TTS + 14.3.3 / 15.2.2 del reglamento. Script `audit40/oracle40.js` (partidas IA vs IA, shards 0/2 y 1/2, 31 partidas; más prueba dirigida con ficha Z).
+- Verifica: umbrales de defensa de fuego (≤½ ataque elimina, < ataque rompe, = ataque suprime), PV de unidad (escuadra 2, equipo 1, líder X+1, héroe 0), ficha Z, y penalización de sobreapilamiento 15.2.2 (Cobertura −1 por figura sobre 7) contra `hexCover`.
+- **Fallo real del motor corregido:** la ficha de objetivo Z (Elim. points, 14.3.3: +1 PV por cada unidad enemiga eliminada, para ambos) no estaba implementada en Pacific (solo existía la lógica ×2 de Europa). Ahora suma +1 en `eliminate` (unidades y tanques).
+- Falsos positivos descartados: unidad rota que se rompe de nuevo = eliminada; sobreapilamiento transitorio hasta la fase `stacking()`; Francotirador que daña a otra unidad durante una tirada.
+- Mutación: 7/8 detectadas (PV de equipo/escuadra/líder, ficha Z ausente y doble, penalización de apilamiento, empate que elimina). No detectada: umbral exacto 2d = ataque (sin muestras en las partidas).
+- Límites registrados dentro del oráculo (`skip`): umbral 2d=ataque exacto sin muestras; Airburst +2 / Sand −2 (total de ataque no expuesto); procedimiento de Melee y pasos de Time Advance no instrumentados.
+- Pendiente de material del usuario: Tabla de Radio (Playbook), senderos por lado de hex, orden de Terrain Chart, hojas de escenario (prov:true).
+
+## Oráculo nº41 (Pacific) — cierre de límites del nº40: Airburst/Arena, Melé, Avance del Time Marker, umbral exacto
+Fuente: Charts tile del mod TTS (Fire Attack / Melee / Time Marker Advance) + CC:P 19, T81, T82, T89. Script `audit41/oracle41.js` (partidas IA vs IA en 2 shards + pruebas dirigidas con tirada forzada).
+- **Fallo real corregido (Airburst/Arena):** el motor usaba el +2 «explosión en copas» de Europa (terreno `Woods`, que no existe en el Pacífico) y no aplicaba la Arena. Ahora (`terrMod`): Airburst +2 al Total de Ataque de mortero o radio contra jungla/pantano; Arena −2 de bombardero en picado, radio u ordnance (el mortero también lo es) contra playa. Aplicado en ataque de fuego, impacto de radio, bombardeo y ametrallamiento.
+- Melé verificada: solo al inicio del turno aliado; PF de melé = PF actual de las unidades (no armas) +1 por PF enmarcada, fijadas antes de la tirada japonesa; Japón tira antes que Aliados; pierde el menor total; empate elimina a ambos (directo con tirada forzada: victoria A, victoria L y empate).
+- Avance del Time Marker verificado: +1 casilla; 1 baraja el que dispara; 2 Muerte Súbita solo si procede; 3 el defensor gana 1 PV; 4 refuerzos; orden de los pasos.
+- Umbral de defensa exacto con tirada forzada (2d = ataque elimina; 2d = ataque −1 rompe; d = ataque suprime; d = ataque +1 sin efecto): sin violaciones. Cierra el límite del nº40.
+- Falso positivo descartado: GameOver a mitad de las eliminaciones de una melé (el resultado solo se comprueba si la melé termina).
+- Mutación: 10/10 detectadas (Airburst, Arena, melé, PF enmarcada, umbrales, empate de defensa, PV del defensor).
+- Límites registrados dentro del oráculo (`skip`): PF de melé de tanques (valor propio de la ficha); ametrallamiento sin ejercicio dirigido (comparte `terrMod`); empate de melé en búnker/fortín solo por partidas; total de ataque con Sogeki Hei (dados multiplicados) o Francotirador urbano.
+- Pendiente de material del usuario: Tabla de Radio (Playbook), senderos por lado de hex, orden de la Terrain Chart, hojas de escenario (prov:true).
+
+## Búsqueda profunda de los límites abiertos (nº41b, 30-dic)
+- **Orden de la Terrain Chart: encontrado** (segunda Charts tile del mod TTS, `charts_b`): Edificio, Cabaña, Jungla, Hierba, Maleza, Palmeral, Puente, Barranco, Agua, Arroyo, Pantano, Terreno abierto, Playa; «el terreno más cercano a la parte superior prevalece». Road/Trail, Hill, Humo y Blaze son características (no tipos). `audit41/chart41.js` compara la tabla TER del motor con la carta (mov., cobertura, estorbo, obstáculo): 13 tipos, 0 violaciones.
+- La jerarquía no se puede verificar contra las imágenes del mapa: jungla, pantano y palmeral tienen la misma firma verde (`audit41/hier41.py`); registrado en `skipped_unverified`. Los 28 hexes de tipo Road del módulo son una característica en la carta; el tipo subyacente no está en los datos.
+- **Tabla de Radio:** sigue sin aparecer en texto público. Fuentes revisadas esta vez: reglamento EN en GMT/nastol/Scribd (solo remite a la contraportada del Playbook), reglamento ES de GMT, Playbook FR de GMT (WebFetch lo rechaza por robots; no se elude), BGG, VASSAL. Pista nueva: el foro de VASSAL dice que las versiones nuevas del módulo (1.7.x / 2.0) añadieron «tablas de terreno y de apoyo» con permiso de GMT; puede incluir la tabla de radio (CombatCommanderPacific-1.7.3.vmod, 46,68 MB, vassalengine.org). Pendiente de que el usuario autorice la descarga.
+- **Hojas de escenario:** el Playbook no está en texto público (solo informes de partidas de Boardgames Chronicle con montajes parciales de A–H; wargame-scenarios.com bloquea por robots). Las OB ya coinciden con los .vsav; VP, bordes, despliegues y SSR siguen `prov:true`.
+- **Senderos:** ninguna fuente pública los lista por lado de hex.
+
+## Descarga autorizada: CombatCommanderPacific-1.7.3.vmod (nº41c)
+- Fuente: obj.vassalengine.org (46,68 MB). Contiene, con permiso de GMT, las **Support Tables** de Japón, EE. UU. y Commonwealth y el **Terrain Chart** (ya conocido). **No contiene la Radio Table** (solo los marcadores de radio).
+- `audit41/support41.js`: las tres Support Tables transcritas de las imágenes frente a `SUPPORT` del motor: 181 celdas (unidad, tirada, fechas, coste), **0 violaciones**; mutación detectada. Límite en el oráculo: nota «Baby 25-pdr solo con OB australiano» no verificada en el motor.
+- La Radio Table (contraportada del Playbook) sigue pendiente de foto/PDF del usuario.
+
+## Descarga autorizada: módulos 2.0 (118 MB) y 2.1 (133 MB) de Combat Commander: Pacific (nº41d)
+- Fuente: obj.vassalengine.org. La 2.2.0 solo tiene nota de versión en la wiki (sin enlace público): **no descargada**.
+- **Radio Table**: la 2.0/2.1 trae `CC Pacific - Radio Table.jpg` (hoja GMT «Radio Tables»). `audit41/radio41.js` la transcribe y la compara con `RADIO`: 54 celdas (tirada, tipo, fechas, coste), **0 violaciones**; mutación detectada (coste de la 150 mm).
+- Support Tables y Terrain Summary de la 2.0/2.1: idénticas (md5) a las de la 1.7.3 ya verificadas.
+- `Pacific RSG Charts.jpg` (Playbook p. 23): Leader Table del Pacífico, modificadores de OB/año y Fortification OBs. **El motor Pacífico solo tiene el generador aleatorio europeo**: el RSG del Pacífico no está implementado (límite abierto, falta el resto de tablas del Playbook).
+- `terrainMaps` de la 2.1 idénticos a los ya auditados: el módulo **no codifica senderos** por lado de hex (límite abierto).
+- Escenarios A–L de la 2.1 frente al motor (`audit38/oracle38.js`, `VSAV=/tmp/vsav21b`): el lector `vsav.py` ahora lee el formato 2.x y asigna las piezas apiladas con mapa «null» al de su pila. **Fallo real corregido**: escenario I, el Eje (A) tiene 3 morteros ligeros (el motor tenía 1; en la 1.7.3 los otros 2 quedaban ocultos con mapa «null»). Resultado: 401 comprobaciones, 0 violaciones con la 2.1 y 0 con los guardados antiguos. Límite en el oráculo (skips `V21-*`): en la 2.x la Stage Map cambió de disposición y el lado/turno de los refuerzos no se deduce de las coordenadas.
+- Siguen sin fuente: VP/bordes/despliegue/SSR de los escenarios (`prov:true`), marcadores SSR y senderos.
+
+## Búsqueda profunda en todos los archivos del proyecto (nº41e)
+Revisados: 16 PDFs (reglamento del Pacífico, reglamentos de Europa, escenarios Devir/cronológico, hojas de ayuda —solo mapas de Europa—), los 3 mods de TTS (JSON, objetos y PDFs enlazados), los módulos 1.7.3/2.0/2.1 y los 12 .vsav de cada uno.
+- **Pozos de tirador y alambre apilados — regla encontrada**: reglamento del Pacífico 15.1.3: «solo un marcador de fortificación por hex; la primera fortificación prevalece» (ej.: si un evento pone pozos en un hex con alambre, no se colocan). El motor ya la cumple (`putFort` y las acciones de Atrincherarse/Pozos ocultos); añadida comprobación dirigida `FORT-15.1.3` en `oracle38`. Lo que sigue sin fuente es **cuál es la primera** en el escenario E (10 hexes con ambos en el módulo; en la 2.1 el orden de pila es siempre pozos debajo/alambre encima, en la 1.7.3 era arbitrario 4/6): skip dentro del oráculo.
+- **Marcadores de regla especial** (la ficha del módulo indica qué escenarios los usan): *Night Marker* en I → aplicada `ssr.nightBP` (reglas de noche 18.1–18.6 del reglamento); *Dusk Marker* en L → aplicado `ssr.dusk` (obstáculo = casilla del marcador de Tiempo, mismo texto del Playbook de Europa); comprobado en `oracle38` (`SSR-NOCHE`, `SSR-DUSK`, mutación detectada). **Sin regla en ningún archivo**: *Heavy Winds* en D (efecto) y los 5 *Spotting Round – Pre Registered* de I (bando aliado según la 1.7.3; texto de la SSR): quedan como skip.
+- **Ficha de escenario deducible de los .vsav 2.x** (nuevo en `oracle38`): casilla del marcador de Tiempo y de Muerte Súbita (12/12 coinciden con el motor), objetivos abiertos fijos (12/12) y fichas «Random Objective». **Fallo real corregido**: en A, D, E, F, H, I y J el módulo 2.x pone un objetivo secreto aleatorio para cada jugador (y uno abierto aleatorio en D, F, J) y el motor tenía `null`; ahora `A:'rand', L:'rand'` (+ `open:['rand']`). Mutación detectada. K: 5 «Random Objective» a la izquierda y ninguno a la derecha, sin interpretación posible: skip.
+- Marcador VP y «Calender Year»: están en la misma casilla en los 12 escenarios (sin dato). Siguen sin fuente: VP inicial, bordes, despliegue y postura (`prov:true`).
+- **Senderos**: los `terrainMaps` de los tableros A–L (2.1) solo traen tipo de hex (sin aristas ni carreteras); ninguna otra fuente en el proyecto. Detección por imagen (nº38) fiable solo en A, B, C, F, J: no cableada. Skip dentro del oráculo.
+- **Generador aleatorio del Pacífico**: el mod TTS «complete by Q» enlaza un PDF «Pacific Random Scenario Generator» en steamusercontent (ugc/2467481203470622798, no descargado: necesita autorización) y la 2.x trae `CCP-RSG` (hoja p. 23 ya leída). El motor Pacífico solo tiene el RSG de Europa.
